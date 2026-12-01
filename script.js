@@ -8063,7 +8063,7 @@ const JU_FORA_STATION = /^XPT|^n[aã]o informad[oa]$|^-+$|^—$/i; // não entra
 // As bases chamam a sub de jeitos diferentes ("CO" na BASE_TRATADA, "CO/N" no Same Day…)
 const JU_SEM_ROTA = "o Web App não reconheceu a rota justlistar — confira no webapp.gs as rotas justlistar/justsalvar e publique uma NOVA VERSÃO da implantação";
 const juEhSub = v => { const t = String(v || "").toUpperCase().replace(/\s+/g, ""); return t === JU_SUB || t.startsWith(JU_SUB + "/"); };
-const JU_META_LT = 2.0;       // Lead Time (dias) acima disso pede justificativa
+const JU_META_LT = 9;         // Lead Time (horas) acima disso pede justificativa — meta de 9h para todas as stations
 const JU_N_OFENSORES = 5;
 const JU_DIAS_ABAS = 7;
 const JU_LIM_LINHAS = 15;
@@ -8084,7 +8084,7 @@ const JU = {
 };
 try{ JU.pin = sessionStorage.getItem("ju_pin") || ""; JU.station = sessionStorage.getItem("ju_station") || ""; }catch(e){}
 const juPct = v => (v * 100).toFixed(2).replace(".", ",") + "%";
-const juDias = v => v.toFixed(2).replace(".", ",") + (v < 1.995 ? " dia" : " dias");
+const juHoras = v => v.toFixed(2).replace(".", ",") + "h";
 const juNum = n => (n || 0).toLocaleString("pt-BR");
 const juDow = iso => new Date(iso + "T12:00:00Z").getUTCDay();
 const JU_SEMANA = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
@@ -8341,11 +8341,11 @@ function juMontarInd(def, s, dia, otpOk, ldOk){
     if(!ord){ o.valor = "sem pedidos no dia"; return o; }
     const lead = tempo / ord;
     o.ok = lead <= JU_META_LT;
-    o.valor = juDias(lead) + " · meta " + JU_META_LT.toFixed(1).replace(".", ",");
+    o.valor = juHoras(lead) + " · meta " + JU_META_LT + "h";
     if(!o.ok){
       o.cab = ["DOP", "Agência", "Lead time", "Pedidos"];
       o.itens = Object.values(porDop).filter(g => g.ord > 0).map(g => Object.assign(g, { lead: g.tempo / g.ord }))
-        .sort((a,b) => b.lead - a.lead).slice(0, JU_N_OFENSORES).map(g => [juDop(g.id), g.nome || "—", juDias(g.lead), juNum(g.ord)]);
+        .sort((a,b) => b.lead - a.lead).slice(0, JU_N_OFENSORES).map(g => [juDop(g.id), g.nome || "—", juHoras(g.lead), juNum(g.ord)]);
     }
   }
   else if(def.id === "sd"){
@@ -8418,7 +8418,7 @@ function juRenderKpis(ests){
     { l:"Rotas não alocadas", v: AL_LOADED ? juNum(al.n) : "…", s: !AL_LOADED ? "carregando" : al.n ? "em " + plural(al.st, "station", "stations") : "todas alocadas", c: AL_LOADED && al.n ? "crit" : "" },
     { l:"Tratativas de NSS", v: NSS_LOADED ? juNum(ests.reduce((t,s) => t + s.nss.length, 0)) : "…", s: !NSS_LOADED ? (NSS_ERRO ? "não carregou" : "carregando") : (() => { const q = ests.filter(s => s.nss.length).length, e = ests.reduce((t,s) => t + s.nss.reduce((a,r) => a + r.espera, 0), 0); return q ? "em " + plural(q, "station", "stations") + " · " + juNum(e) + " pedidos em espera" : "nenhum caso"; })(), c: NSS_LOADED && ests.some(s => s.nss.length) ? "crit" : "" },
     { l:"Falha de OTP", v: otp ? juNum(ests.reduce((t,s) => t + s.otp.length, 0)) : "…", s: !otp ? "carregando" : ot.st ? "em " + plural(ot.st, "station", "stations") : "nenhuma falha" },
-    { l:"Lead Time " + JU_SUB, v: ltO ? juDias(ltT / ltO) : "—", s: ltAcima ? plural(ltAcima, "station acima", "stations acima") + " da meta" : "dentro da meta" }
+    { l:"Lead Time " + JU_SUB, v: ltO ? juHoras(ltT / ltO) : "—", s: ltAcima ? plural(ltAcima, "station acima", "stations acima") + " da meta" : "dentro da meta" }
   ];
   document.getElementById("ju-kpis").innerHTML = k.map(x => `<div class="kpi"><div class="kpi-label">${x.l}</div><div class="kpi-value ju-v-${x.c || ""}">${x.v}</div><div class="kpi-delta">${x.s}</div></div>`).join("");
 }
