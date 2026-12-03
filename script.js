@@ -8188,7 +8188,30 @@ function juGuardarSd(dia, json){
     if(juEhSub(r.subreg) && r.resp) JU.analistas.add(String(r.resp).trim());
   });
   JU.sd[dia] = rs.filter(r => juEhSub(r.subreg));
+  JU.sd[dia].bips = juAcharBips(json);
   juAtualizarAnalistas();
+}
+// Colunas de "último bip" que o SameDay.gs manda (as mesmas da aba Same Day):
+// a do motorista é a hora da coleta; a do DOP é a última bipagem da agência.
+// Reconhece pelo cabeçalho da planilha; se não reconhecer, as colunas não aparecem.
+function juAcharBips(json){
+  const bips = Array.isArray(json && json.bips) ? json.bips.filter(b => b && b.k && (json.cols || []).indexOf(b.k) >= 0) : [];
+  const nome = b => String(b.nome || b.k);
+  const drv = bips.find(b => /motorista|driver|coleta|fm\b|first.?mile/i.test(nome(b)));
+  const dop = bips.find(b => b !== drv && /dop|ag[eê]ncia|pudo|loja|seller|inbound/i.test(nome(b)));
+  return { drv: drv ? drv.k : "", dop: dop ? dop.k : "" };
+}
+// Hora "hh:mm" (aceita "2026-12-02 14:35:10", "14:35" etc.) → minutos do dia
+const juMin = v => { const m = /(\d{1,2}):(\d{2})/.exec(String(v || "")); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const juHHMM = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const juHoraTxt = v => { const m = juMin(v); return m == null ? "—" : juHHMM(m); };
+// Diagnóstico automático do DOP fora do Same Day
+function juDiagSd(r, bips){
+  const mDrv = bips.drv ? juMin(r[bips.drv]) : null, mDop = bips.dop ? juMin(r[bips.dop]) : null;
+  const posCol = +r.posColD || 0;
+  if(mDrv == null) return posCol > 0 ? "Entrada após a coleta" : "Sem bip do motorista no dia";
+  if(mDop != null && mDop > mDrv) return "Entrada após a coleta (+" + juHHMM(mDop - mDrv) + ")";
+  return "Pronto antes da coleta e não coletado";
 }
 async function juCarregarSd(dia){
   if(JU.sd[dia]) return;
@@ -8355,10 +8378,16 @@ function juMontarInd(def, s, dia, otpOk, ldOk){
     o.ok = v > metaSd;
     o.valor = juPct(v) + " · target acima de " + Math.round(metaSd * 100) + "%";
     if(!o.ok){
-      o.cab = ["DOP", "Agência · Responsável", "Fora do Same Day", "Inbound pós-coleta", "Next day"];
+      const bips = (JU.sd[dia] && JU.sd[dia].bips) || { drv:"", dop:"" };
+      const temHora = !!(bips.drv || bips.dop);
+      o.cab = ["DOP", "Agência · Responsável", "Fora do Same Day", "Inbound pós-coleta", "Next day"]
+        .concat(temHora ? ["Coleta (bip motorista)", "Última bipagem DOP", "Diagnóstico"] : []);
       o.itens = s.linhasSd.map(r => ({ r, fora: (+r.outD || 0) - (+r.sdD || 0) })).filter(x => x.fora > 0)
         .sort((a,b) => b.fora - a.fora).slice(0, JU_N_OFENSORES)
-        .map(x => [juDop(x.r.id), (x.r.nome || "—") + (x.r.resp ? " · " + x.r.resp : ""), juNum(x.fora) + " pacotes", juNum(+x.r.posColD || 0), juNum(+x.r.nextD || 0)]);
+        .map(x => [juDop(x.r.id), (x.r.nome || "—") + (x.r.resp ? " · " + x.r.resp : ""), juNum(x.fora) + " pacotes", juNum(+x.r.posColD || 0), juNum(+x.r.nextD || 0)]
+          .concat(temHora ? [bips.drv ? juHoraTxt(x.r[bips.drv]) : "—", bips.dop ? juHoraTxt(x.r[bips.dop]) : "—", juDiagSd(x.r, bips)] : []));
+      if(temHora) o.exportExtra = l => ["coleta " + l[5], "último bip DOP " + l[6], l[7]].filter(t => !/—$/.test(t));
+      if(!temHora) o.nota = "os horários de bip não vieram na base do Same Day desse dia";
     }
   }
   return o;
@@ -8641,10 +8670,10 @@ function juResumo(){
       if(i.itens.length){
         const lista = i.itens.slice(0, i.id === "sd" || i.id === "lt" ? JU_N_OFENSORES : 10);
         H.push(`<ul style="margin:4px 0 4px 18px;padding:0">` + lista.map(l => {
-          const extra = [l[1], l[2]].filter(x => x && x !== "—");
+          const extra = [l[1], l[2]].concat(i.exportExtra ? i.exportExtra(l) : []).filter(x => x && x !== "—");
           return `<li style="margin:1px 0"><b>${e(l[0])}</b>${extra.length ? " — " + extra.map(e).join(" · ") : ""}</li>`;
         }).join("") + (i.itens.length > lista.length ? `<li style="margin:1px 0;color:${CINZA}">+ ${i.itens.length - lista.length} outras</li>` : "") + `</ul>`);
-        lista.forEach(l => { const extra = [l[1], l[2]].filter(x => x && x !== "—"); T.push("   • " + l[0] + (extra.length ? " — " + extra.join(" · ") : "")); });
+        lista.forEach(l => { const extra = [l[1], l[2]].concat(i.exportExtra ? i.exportExtra(l) : []).filter(x => x && x !== "—"); T.push("   • " + l[0] + (extra.length ? " — " + extra.join(" · ") : "")); });
         if(i.itens.length > lista.length) T.push("   • + " + (i.itens.length - lista.length) + " outras");
       }
       if(j){
