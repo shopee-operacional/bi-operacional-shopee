@@ -96,6 +96,10 @@ if(!document.querySelector(".app")){
     <div class="error-banner" id="error-banner"></div>
     <div id="hist-banner" style="display:none; margin:0 0 12px; padding:10px 14px; border-radius:8px; border:1px solid var(--border); border-left:4px solid var(--brand); background:var(--surface-2); color:var(--text-primary); font-size:12.5px; line-height:1.5;"></div>
     <div class="topbar">
+      <div class="filter filter-dop"><label id="f-dop-label">DOP</label>
+        <input type="search" id="f-dop" list="f-dop-lista" placeholder="Nº ou nome da agência" autocomplete="off" title="Busque por número do DOP ou nome da agência. Para vários, separe por vírgula (ex.: 5803, 7887)">
+        <datalist id="f-dop-lista"></datalist>
+      </div>
       <div class="filter"><label>Responsável</label>
         <select id="f-resp"><option value="">Todos</option></select>
       </div>
@@ -1080,7 +1084,7 @@ const API_URL = "https://script.google.com/a/macros/shopee.com/s/AKfycbyAlO5tzyN
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000; // busca dados novos a cada 5 minutos
 let DATA = [];
 // Filtros do topo aceitam VÁRIOS valores (lista vazia = Todos)
-let filters = { resp:[], subreg:[], cidade:[], estacao:[], statuscoleta:[], risco:[] };
+let filters = { resp:[], subreg:[], cidade:[], estacao:[], statuscoleta:[], risco:[], dop:[] };
 // (o filtro "Cidade" saiu do topo a pedido; filters.cidade continua existindo,
 // sempre vazio, só pra não mexer nas funções que ainda consultam esse campo)
 const FILTROS_TOPO = ["resp","subreg","estacao","statuscoleta","risco"];
@@ -1134,6 +1138,7 @@ function populateFilters(){
   populateSelect("f-estacao", uniq("estacao"));
   populateSelect("f-statuscoleta", uniq("statusColeta"));
   populateSelect("f-risco", uniq("risco"));
+  dopPreencherLista(); dopAtualizarRotulo();
   const campos = { resp:"resp", subreg:"subreg", cidade:"cidade", estacao:"estacao", statuscoleta:"statusColeta", risco:"risco" };
   FILTROS_TOPO.forEach(k=>{
     const valores = k==="estacao" ? estacoesDaSub() : uniq(campos[k]);
@@ -2812,9 +2817,66 @@ function filtered(){
     (!filters.cidade.length || filters.cidade.includes(d.cidade)) &&
     (!filters.estacao.length || filters.estacao.includes(d.estacao)) &&
     (!filters.statuscoleta.length || filters.statuscoleta.includes(d.statusColeta)) &&
-    (!filters.risco.length || filters.risco.includes(d.risco))
+    (!filters.risco.length || filters.risco.includes(d.risco)) &&
+    casaDop(d)
   );
 }
+// ==================== BUSCA POR DOP (barra do topo) ====================
+// Campo "DOP" da barra de filtros: aceita o número do DOP (5803, "DOP 5803")
+// ou parte do nome da agência. Vários de uma vez separados por vírgula ou ";".
+// Vale para todas as abas que usam os filtros do topo (Resumo Geral,
+// Desempenho, Detalhe, Base de Dados, Inbound Pós-Fechamento).
+function dopTermos(txt){
+  return String(txt||"").split(/[,;]+/).map(t=>t.trim()).filter(Boolean).map(t=>{
+    const m = t.match(/^(?:dop\s*)?(\d+)/i);   // "5803", "DOP 5803", "5803 · IVP Adesivos"
+    return m ? {num: m[1].replace(/^0+/,"") || "0"} : {txt: t.toLowerCase()};
+  });
+}
+function casaDop(d){
+  const termos = filters.dop;
+  if(!termos || !termos.length) return true;
+  const k = dopKey(d.dop).replace(/^0+/,"") || "0";
+  const nome = (String(d.agencia||"") + " " + String(d.fantasia||"")).toLowerCase();
+  return termos.some(t=> t.num ? k === t.num : nome.includes(t.txt));
+}
+function dopPreencherLista(){
+  const dl = document.getElementById("f-dop-lista"); if(!dl) return;
+  const vistos = new Set(), ops = [];
+  DATA.forEach(d=>{
+    const k = dopKey(d.dop); if(!k || vistos.has(k)) return; vistos.add(k);
+    ops.push({k, txt: k + " · " + (d.agencia||"—") + (d.cidade && d.cidade!=="Não informado" ? " · " + d.cidade : "")});
+  });
+  ops.sort((a,b)=> (+a.k)-(+b.k));
+  dl.innerHTML = ops.map(o=>`<option value="${esc(o.txt)}"></option>`).join("");
+}
+function dopAtualizarRotulo(){
+  const inp = document.getElementById("f-dop"), lab = document.getElementById("f-dop-label");
+  if(!inp || !lab) return;
+  const ativo = filters.dop.length > 0;
+  inp.classList.toggle("ativo", ativo);
+  if(!ativo){ lab.textContent = "DOP"; return; }
+  const n = new Set(DATA.filter(casaDop).map(d=>dopKey(d.dop))).size;
+  lab.textContent = "DOP · " + (n ? n + (n===1 ? " encontrado" : " encontrados") : "nenhum encontrado");
+}
+(function(){
+  const inp = document.getElementById("f-dop"); if(!inp) return;
+  let t = null;
+  const aplicar = ()=>{
+    filters.dop = dopTermos(inp.value);
+    dopAtualizarRotulo();
+    document.dispatchEvent(new CustomEvent("filtros-mudaram"));
+    if(DATA && DATA.length) renderAll();
+  };
+  inp.addEventListener("input", ()=>{ clearTimeout(t); t = setTimeout(aplicar, 350); });
+  inp.addEventListener("keydown", e=>{ if(e.key==="Enter"){ clearTimeout(t); aplicar(); } if(e.key==="Escape"){ inp.value=""; clearTimeout(t); aplicar(); } });
+  inp.addEventListener("search", ()=>{ clearTimeout(t); aplicar(); });   // botão "x" do campo
+  const st = document.createElement("style");
+  st.textContent = `
+  .topbar .filter-dop input{ min-width:190px; height:34px; padding:0 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text-primary); font:inherit; font-size:13px; }
+  .topbar .filter-dop input:focus{ outline:none; border-color:var(--brand); }
+  .topbar .filter-dop input.ativo{ border-color:var(--brand); box-shadow:0 0 0 2px color-mix(in srgb, var(--brand) 18%, transparent); }`;
+  document.head.appendChild(st);
+})();
 function alertIndicador(d){
   if(d.statusColeta && d.statusColeta.toUpperCase().includes("3+")) return {label:"Sem coleta", valor:"3+ dias"};
   if(d.horasSemColeta >= 20) return {label:"Sem coleta", valor: d.horasSemColeta.toFixed(0)+"h"};
@@ -3025,7 +3087,7 @@ function backlogAoVivo(rows){
   const est = filters.estacao.length ? conj(filters.estacao) : null;
   const cid = filters.cidade.length ? conj(filters.cidade) : null;
   // Status de coleta e Risco só existem na BASE_TRATADA: nesses casos, vale a lista de DOPs filtrada
-  const dops = (filters.statuscoleta.length || filters.risco.length) ? new Set(rows.map(d=>dopKey(d.dop))) : null;
+  const dops = (filters.statuscoleta.length || filters.risco.length || filters.dop.length) ? new Set(rows.map(d=>dopKey(d.dop))) : null;
   const r = { total:0, d0:0, d1:0, porFrente:{}, dops:new Set() };
   BR_ROWS.forEach(b=>{
     if(subs.size && !subs.has(N(b.subreg))) return;
@@ -3056,7 +3118,8 @@ function kpiCardBacklog(rows){
   // PUPs que não são DOP, com os filtros Sub-Regional e Estação do topo
   let sel = null;
   try{
-    if(CO_LOADED){
+    if(filters.dop.length) sel = 0;   // busca por DOP: seller não é DOP
+    else if(CO_LOADED){
       const subs = filters.subreg || [], ests = filters.estacao || [];
       sel = CO_ROWS.filter(r=> !/^DOP/i.test(String(r.pup||"")) && !/^DOP/i.test(String(r.id||""))
         && (!subs.length || subs.includes(r.sub)) && (!ests.length || ests.includes(r.station)))
@@ -3064,7 +3127,7 @@ function kpiCardBacklog(rows){
     }
   }catch(e){ sel = null; }
   return {label:"Backlog Total (DOPs + Sellers)", value: n(vivo.total + (sel||0)), icon:"📦",
-    sub: "DOPs <b>" + n(vivo.total) + "</b> · Sellers <b>" + (sel==null ? "…" : n(sel)) + "</b>"
+    sub: "DOPs <b>" + n(vivo.total) + "</b> · Sellers <b>" + (filters.dop.length ? "—" : sel==null ? "…" : n(sel)) + "</b>"
       + "<br>" + frentes + "<br>hoje (D0) <b>" + n(vivo.d0) + "</b> · dias anteriores <b>" + n(vivo.d1) + "</b>"
       + "<br>" + n(vivo.dops.size) + (vivo.dops.size===1 ? " DOP" : " DOPs") + (hora ? " · lido às " + hora : "") + falta,
     title: "DOPs: backlog nas agências agora, somando as frentes (planilha Gestão da Rotina | PUDO). Sellers: backlog dos sellers na aba PUP's da planilha Tasks -Regional4 (Coletas ao vivo)."};
@@ -3133,6 +3196,7 @@ function kpiCardForecast(){
   // (FC é declarado mais abaixo no arquivo; se o Resumo desenhar antes, cai aqui)
   try{ void FC; }catch(e){ return {label:"Forecast x Coletado", value:"…", icon:"🎯", sub:"carregando…"}; }
   if(!FC || !FC.rows || !FC.rows.length) return {label:"Forecast x Coletado", value:"…", icon:"🎯", sub:"carregando…"};
+  if(filters.dop.length) return {label:"Forecast x Coletado", value:"—", icon:"🎯", sub:"é por station · não se aplica à busca por DOP"};
   const dia = fcUltimoFechado();
   // A planilha Forecast_reg4 escreve a sub diferente do painel (CO/N, MG02...),
   // então a sub de cada linha vem pela STATION (de/para do resto do painel);
@@ -4682,7 +4746,7 @@ document.querySelectorAll(".table-wrap").forEach(addTopScroll);
   if(fbtn) fbtn.addEventListener("click", ()=> document.body.classList.toggle("filtros-abertos"));
   // mostra no botão quantos filtros gerais estão ativos
   const contar = ()=>{
-    const n = FILTROS_TOPO.filter(k=> filters[k].length).length;
+    const n = FILTROS_TOPO.filter(k=> filters[k].length).length + (filters.dop.length ? 1 : 0);
     const c = document.getElementById("mobile-filter-count"); if(c) c.textContent = n ? String(n) : "";
   };
   document.addEventListener("filtros-mudaram", contar);
@@ -5022,6 +5086,7 @@ setTimeout(()=>{
 function kpiCardSellerSemColeta(){
   const dia = ontemDe(HIST_DIA || histHoje());
   const label = "Sellers Sem Coleta (" + fmtDiaBR(dia) + ")";
+  if(filters.dop.length) return {label, value:"—", icon:"🏪", sub:"não se aplica à busca por DOP"};
   if(!LD_LOADED) return {label, value:"…", icon:"🏪", sub:"carregando…"};
   if(!LD_VIS_DIAS.length || dia < LD_VIS_DIAS[0]) return {label, value:"—", icon:"🏪", sub:"dia fora das visitas guardadas (últimos 7 dias)"};
   const subs = filters.subreg || [], ests = filters.estacao || [];
@@ -5416,7 +5481,9 @@ function kpiCardOtp(){
   if(!OTP) return {label:"% Falha de OTP (hoje)", value:"…", icon:"🔐", sub:"carregando…"};
   otpAtualizarSubs();
   const subs = filters.subreg || [], ests = filters.estacao || [];
-  const l = OTP.rows.filter(r=> (!subs.length || subs.includes(r.sub)) && (!ests.length || ests.includes(r.station)));
+  const dopsBusca = filters.dop.length ? new Set((CURRENT_ROWS||[]).map(d=>dopKey(d.dop))) : null;
+  const l = OTP.rows.filter(r=> (!subs.length || subs.includes(r.sub)) && (!ests.length || ests.includes(r.station))
+    && (!dopsBusca || dopsBusca.has(dopKey(r.dop||r.pup))));
   const h = l.filter(r=>r.data===OTP.hoje), fh = h.filter(r=>r.falha).length;
   const o = l.filter(r=>r.data===otpAddDia(OTP.hoje,-1)), fo = o.filter(r=>r.falha).length;
   return {label:"% Falha de OTP (hoje)", value: otpPct(fh, h.length), icon:"🔐", cls: h.length && fh/h.length>=0.05 ? "warn" : "",
