@@ -216,7 +216,11 @@ if(!document.querySelector(".app")){
           <div class="card-title">Ranking por Agência</div>
           <div class="sd-hint">ordenado pelos pacotes que ficaram fora do Same Day · clique no cabeçalho para reordenar</div>
         </div>
-        <div class="search-box"><input id="sd-busca" placeholder="Buscar por DOP, agência ou cidade…"></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <div class="search-box" style="margin:0;flex:1;min-width:220px"><input id="sd-busca" placeholder="Buscar por DOP, agência ou cidade…"></div>
+          <button class="theme-btn" id="sd-exp-xlsx" title="Baixa o ranking inteiro (com os filtros e a busca aplicados) em Excel">⬇ Excel</button>
+          <button class="theme-btn" id="sd-exp-sheets" title="Cria uma planilha Google com o ranking inteiro (com os filtros e a busca aplicados) e abre numa aba nova">📊 Abrir no Google Sheets</button>
+        </div>
         <div class="table-wrap"><table class="data" id="sd-ranking"></table></div>
         <div class="card-expand-btn" id="sd-ranking-more" style="display:none"></div>
       </div>
@@ -4139,6 +4143,128 @@ function sdBipCols(){
       tip: nome + (variosDias ? " — horário do dia mais recente do período com registro" : "") };
   });
 }
+// ---- exportar o Ranking por Agência (Excel / Google Sheets) ----
+// Exporta exatamente o que o ranking está mostrando: filtros do topo, busca e
+// ordenação aplicados, mas com TODAS as agências (não só as primeiras da tela).
+let SD_RANK_EXPORT = null, SD_XLSX_PROMESSA = null;
+function sdExpLinhas(){
+  const E = SD_RANK_EXPORT; if(!E || !E.rows.length) return null;
+  const cab = E.cols.map(c=>c.k==="pos" ? "#" : (c.tip ? c.tip.split(" — ")[0] : c.l));
+  const val = (c,r,i)=>{
+    switch(c.k){
+      case "pos": return i+1;
+      case "pct": return r.out ? r.sd/r.out : 0;
+      case "impacto": return r.impacto;
+      case "dop": case "nome": case "station": case "resp": return r[c.k]||"";
+      default: return c.hora ? (r[c.k]||"") : (r[c.k]||0);
+    }
+  };
+  const linhas = E.rows.map((r,i)=> E.cols.map(c=>val(c,r,i)));
+  const t = E.tot;
+  const total = E.cols.map(c=>({nome:"Total (" + E.rows.length + " agências)", inb:t.inb, out:t.out, sd:t.sd, pct:t.out?t.sd/t.out:0, fora:t.fora, posCol:t.posCol, next:t.next, impacto:1}[c.k] ?? ""));
+  return { cab, linhas, total, pctCols: E.cols.map((c,j)=> (c.k==="pct"||c.k==="impacto") ? j : -1).filter(j=>j>=0) };
+}
+function sdExpNomeArquivo(ext){
+  const i = SD_SEC_INFO || {};
+  const per = i.periodoIni && i.periodoFim ? (i.periodoIni===i.periodoFim ? i.periodoIni : i.periodoIni + "_a_" + i.periodoFim) : histHoje();
+  return "same_day_ranking_" + per + "." + ext;
+}
+function sdExpTitulo(){
+  const sub = (document.getElementById("sd-subtitle")||{}).textContent || "";
+  return { titulo: "Same Day — Ranking por Agência", sub: sub.replace(/^—\s*/,"") };
+}
+function sdCarregarXlsx(){
+  if(window.XLSX) return Promise.resolve(window.XLSX);
+  if(SD_XLSX_PROMESSA) return SD_XLSX_PROMESSA;
+  SD_XLSX_PROMESSA = new Promise((ok, falha)=>{
+    const sc = document.createElement("script");
+    sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    sc.onload = ()=> window.XLSX ? ok(window.XLSX) : falha(new Error("biblioteca não carregou"));
+    sc.onerror = ()=>{ SD_XLSX_PROMESSA = null; falha(new Error("sem acesso à biblioteca do Excel")); };
+    document.head.appendChild(sc);
+  });
+  return SD_XLSX_PROMESSA;
+}
+// se a biblioteca do Excel não carregar (rede bloqueada), baixa um CSV que abre no Excel
+function sdExpCsv(d){
+  const q = v => { const s = typeof v==="number" ? String(v).replace(".",",") : String(v==null?"":v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+  const fmt = (l)=> l.map((v,j)=> d.pctCols.includes(j) && typeof v==="number" ? (v*100).toFixed(2).replace(".",",") + "%" : q(v)).join(";");
+  const txt = "﻿" + d.cab.map(q).join(";") + "\n" + d.linhas.map(fmt).join("\n") + "\n" + fmt(d.total);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], {type:"text/csv;charset=utf-8"}));
+  a.download = sdExpNomeArquivo("csv"); document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+async function sdExportarExcel(){
+  const d = sdExpLinhas(); if(!d){ alertaRapido("Nada para exportar com esse filtro."); return; }
+  const btn = document.getElementById("sd-exp-xlsx"), txt = btn.textContent;
+  btn.disabled = true; btn.textContent = "Gerando…";
+  try{
+    const X = await sdCarregarXlsx();
+    const T = sdExpTitulo();
+    const aoa = [[T.titulo], [T.sub], [], d.cab, ...d.linhas, d.total];
+    const ws = X.utils.aoa_to_sheet(aoa);
+    const ini = 4;                                   // 1ª linha de dados (0-based)
+    for(let r = ini; r < aoa.length; r++) d.pctCols.forEach(c=>{ const ref = X.utils.encode_cell({r, c}); if(ws[ref] && typeof ws[ref].v==="number") ws[ref].z = "0.00%"; });
+    ws["!cols"] = d.cab.map((h,j)=>({ wch: Math.min(45, Math.max(String(h).length, ...d.linhas.slice(0,300).map(l=>String(l[j]).length)) + 2) }));
+    ws["!autofilter"] = { ref: X.utils.encode_range({s:{r:3,c:0}, e:{r:3 + d.linhas.length, c:d.cab.length-1}}) };
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Ranking Same Day");
+    X.writeFile(wb, sdExpNomeArquivo("xlsx"));
+  }catch(e){
+    console.warn("Excel:", e); sdExpCsv(d);
+  }finally{ btn.disabled = false; btn.textContent = txt; }
+}
+// Manda o ranking para o Apps Script (rota POST tipo=exportsheets, arquivo
+// ExportarSheets.gs), que cria uma planilha Google formatada e devolve o link.
+// A aba nova é aberta já no clique (senão o navegador bloqueia como pop-up)
+// e recebe o endereço da planilha quando ela fica pronta.
+function postViaIframe(url, campos, timeoutMs){
+  return new Promise((resolve, reject)=>{
+    const rid = "r" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    const nome = "post_" + rid;
+    const iframe = document.createElement("iframe"); iframe.name = nome; iframe.style.display = "none";
+    const form = document.createElement("form"); form.method = "POST"; form.action = url; form.target = nome; form.style.display = "none";
+    Object.entries(Object.assign({}, campos, { embed:"1", rid })).forEach(([k,v])=>{
+      const inp = document.createElement("input"); inp.type = "hidden"; inp.name = k; inp.value = v; form.appendChild(inp);
+    });
+    let feito = false;
+    const fim = ()=>{ window.removeEventListener("message", onMsg); clearTimeout(timer); iframe.remove(); form.remove(); };
+    function onMsg(ev){
+      if(!ev.data || ev.data.source !== "bi-operacional-shopee" || ev.data.rid !== rid || feito) return;
+      feito = true; fim();
+      ev.data.ok ? resolve(ev.data.payload) : reject(new Error(ev.data.error || "erro ao criar a planilha"));
+    }
+    const timer = setTimeout(()=>{ if(feito) return; feito = true; fim(); reject(new Error("tempo esgotado — confira se você está logada com a conta @shopee.com")); }, timeoutMs || 90000);
+    window.addEventListener("message", onMsg);
+    document.body.appendChild(iframe); document.body.appendChild(form); form.submit();
+  });
+}
+async function sdAbrirNoSheets(){
+  const d = sdExpLinhas(); if(!d){ alertaRapido("Nada para exportar com esse filtro."); return; }
+  const aba = window.open("", "_blank");
+  if(aba){ aba.document.write('<title>Criando planilha…</title><body style="font-family:Arial,sans-serif;padding:40px;color:#555"><h3 style="color:#EE4D2D">Criando a planilha no Google Sheets…</h3>Pode levar alguns segundos. Esta aba vai abrir a planilha sozinha.</body>'); }
+  const btn = document.getElementById("sd-exp-sheets"), txt = btn.textContent;
+  btn.disabled = true; btn.textContent = "Criando planilha…";
+  try{
+    const T = sdExpTitulo();
+    const dados = { titulo: T.titulo, sub: T.sub, nome: sdExpNomeArquivo("x").replace(/\.x$/,""),
+                    cab: d.cab, linhas: d.linhas, total: d.total, pctCols: d.pctCols };
+    const sep = API_URL.indexOf("?") >= 0 ? "&" : "?";
+    const res = await postViaIframe(API_URL + sep + "tipo=exportsheets", { tipo:"exportsheets", dados: JSON.stringify(dados) }, 120000);
+    if(!res || !res.url) throw new Error("o Apps Script não devolveu o link da planilha");
+    if(aba && !aba.closed) aba.location.href = res.url; else window.open(res.url, "_blank");
+  }catch(e){
+    console.error("Exportar para o Sheets:", e);
+    if(aba && !aba.closed) aba.close();
+    alertaRapido("Não consegui criar a planilha (" + e.message + "). Use o botão Excel enquanto isso.");
+  }finally{ btn.disabled = false; btn.textContent = txt; }
+}
+function alertaRapido(msg){ window.alert(msg); }
+(function(){
+  const x = document.getElementById("sd-exp-xlsx"), g = document.getElementById("sd-exp-sheets");
+  if(x) x.addEventListener("click", sdExportarExcel);
+  if(g) g.addEventListener("click", sdAbrirNoSheets);
+})();
+
 function renderSdRanking(){
   const el = document.getElementById("sd-ranking"); if(!el) return;
   const bipCols = sdBipCols();
@@ -4161,6 +4287,7 @@ function renderSdRanking(){
     const c = typeof va==="number" ? va-vb : String(va||"").localeCompare(String(vb||""),"pt-BR");
     return c*st.dir || (b.fora-a.fora); });
   const tot = rows.reduce((t,r)=>{ ["inb","out","sd","next","posCol","fora"].forEach(k=>t[k]+=r[k]); return t; }, {inb:0,out:0,sd:0,next:0,posCol:0,fora:0});
+  SD_RANK_EXPORT = { rows, cols: COLS, tot };   // o que os botões Excel/Sheets exportam (todas as linhas, não só as visíveis)
   const vis = sdView.showAllRank ? rows : rows.slice(0, SD_RANK_PREVIEW);
   const seta = k => st.key===k ? (st.dir<0?" ▼":" ▲") : "";
   const cel = (c,r,i)=>{
