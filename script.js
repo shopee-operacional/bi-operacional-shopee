@@ -855,6 +855,7 @@ if(!document.querySelector(".app")){
           <div class="card" id="wbr-card-mis"></div>
           <div class="card" id="wbr-card-sd"></div>
           <div class="card" id="wbr-card-fifo"></div>
+          <div class="card" id="wbr-card-loss"></div>
         </div>
       </div>
     </div>
@@ -7688,7 +7689,7 @@ function wbrJustTip(j, ev, an){
   const quando = j.em ? new Date(j.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
   sdTip(`<div class="t">Justificativa · ${esc(j.resp)}</div><div style="max-width:320px;white-space:pre-wrap;color:var(--text-primary);margin:4px 0">${esc(j.texto)}</div><div style="font-size:11px;color:var(--text-secondary)">${esc(j.autor||"")}${j.autor&&quando?" · ":""}${quando}</div>`, ev);
 }
-const WBR_IND_NOME = { bkl:"Initial Backlog", inb:"Inbound", mis:"Mis-Scan", sd:"Same Day", fifo:"FIFO" };
+const WBR_IND_NOME = { bkl:"Initial Backlog", inb:"Inbound", mis:"Mis-Scan", sd:"Same Day", fifo:"FIFO", loss:"Losses" };
 function wbrJustAbrir(btn){
   sdTip(null);
   const o = { chave: btn.dataset.ch, ind: btn.dataset.ind, per: btn.dataset.per, sub: WBR_F.reg || "", resp: btn.dataset.resp };
@@ -7775,6 +7776,48 @@ function wbrCard(id, titulo, sub, corpo){
   document.getElementById(id).innerHTML = `<div class="card-head"><div class="card-title">${titulo}</div><div class="sd-hint">${sub}</div></div>${corpo}`;
 }
 
+// ---- 6) Losses da semana fechada anterior (mesma semana do Mis-Scan/Same Day/FIFO) ----
+// Usa a base da aba Losses (?tipo=losses). A semana vai de segunda a domingo,
+// porque perda pode ser registrada em qualquer dia. Sub-regional e responsável
+// seguem os filtros do topo da WBR (responsável = analista da base de Losses).
+let WBR_LS_PEDIDO = false;
+function wbrLosses(semFech, diasFech){
+  const id = "wbr-card-loss";
+  if(!document.getElementById(id)) return;
+  if(!LS){
+    wbrCard(id, "📉 Losses", "Week " + semFech, WBR_LS_PEDIDO === "erro"
+      ? '<div class="empty-state">⚠ Não consegui carregar os losses agora. Abra a aba Losses para tentar de novo.</div>'
+      : '<div class="empty-state">Carregando os pacotes perdidos…</div>');
+    if(!WBR_LS_PEDIDO){ WBR_LS_PEDIDO = true; Promise.resolve(loadLosses(true)).then(()=>{ if(!LS) WBR_LS_PEDIDO = "erro"; if(document.getElementById("sec-wbr").classList.contains("active")) renderWbr(); }); }
+    return;
+  }
+  const ref = diasFech[0] || WBR_F.dBkl;
+  const seg = wbrAddDias(ref, -((wbrDow(ref)+6)%7)), dom = wbrAddDias(seg, 6);
+  const rot = "Week " + semFech + " · " + fmtDiaBR(seg) + " a " + fmtDiaBR(dom);
+  const reg = LS.rows.filter(r=> r.data >= seg && r.data <= dom && (!WBR_F.reg || r.sub===WBR_F.reg));
+  const esc_ = reg.filter(r=> !WBR_F.resp || r.analista===WBR_F.resp);
+  const porResp = lsAgrupar(reg, r=>r.analista).map(g=>({k:g.k, v:g.n})).sort((a,b)=>b.v-a.v);
+  const valorResp = new Map(lsAgrupar(reg, r=>r.analista).map(g=>[g.k, g.v]));
+  const top = lsAgrupar(esc_, r=>r.dop).sort((a,b)=>b.n-a.n || b.v-a.v).slice(0,10);
+  const totN = esc_.length, totV = esc_.reduce((t,r)=>t+r.cogs,0);
+  if(!porResp.length){ wbrCard(id, "📉 Losses", rot, '<div class="empty-state">Nenhum pacote perdido nessa semana. 🎉</div>'); return; }
+  // tabela por responsável no mesmo formato dos outros quadros, com a coluna de valor
+  let acum = 0; const tot = porResp.reduce((t,o)=>t+o.v,0);
+  const tabResp = `<div class="table-wrap"><table class="data"><thead><tr><th>Responsável</th><th>Pacotes perdidos</th><th>Valor (COGS)</th><th>% do total</th><th>% acumulado</th><th>Justificativa</th></tr></thead><tbody>`
+    + porResp.map(o=>{ acum += o.v; const sel = WBR_F.resp===o.k;
+        return `<tr class="wbr-resp${sel?" sel":""}" data-resp="${esc(o.k)}" style="cursor:pointer${sel?";background:var(--accent-soft, #fdece8)":""}" title="Clique para filtrar este responsável"><td><b>${esc(o.k)}</b></td><td>${sdNum(o.v)}</td><td>${lsBRL(valorResp.get(o.k))}</td><td>${wbrPct(o.v,tot)}</td><td>${wbrPct(acum,tot)}</td>${wbrJustCel("loss", "W" + semFech, o.k)}</tr>`; }).join("")
+    + `<tr style="font-weight:700"><td>Total</td><td>${sdNum(tot)}</td><td>${lsBRL(reg.reduce((t,r)=>t+r.cogs,0))}</td><td>100%</td><td></td><td></td></tr></tbody></table></div>`;
+  const tabTop = top.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>DOP</th><th>Pacotes perdidos</th><th>Valor</th><th>Canais</th><th>Última perda</th></tr></thead><tbody>`
+    + top.map(g=>`<tr><td><b>${esc(g.k)}</b>${g.r.nome ? " - " + esc(g.r.nome) : ""}<div class="alert-sub">${esc(g.r.station||"")} · ${esc(g.r.analista)}</div></td><td><b style="color:var(--critical)">${sdNum(g.n)}</b></td><td>${lsBRL(g.v)}</td><td>${lsCanais(g)}</td><td>${fmtDiaBR(g.ult)}</td></tr>`).join("")
+    + `</tbody></table></div>` : '<div class="empty-state">Nenhum pacote perdido nesse recorte. 🎉</div>';
+  const t10 = top.reduce((t,g)=>t+g.n,0);
+  const rodape = `<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:13px">
+    <span>Total perdido Top 10: <b>${sdNum(t10)}</b></span>
+    <span>% do total no Top 10: <b>${wbrPct(t10, totN)}</b></span>
+    <span>Total ${WBR_F.resp ? "do analista" : "da seleção"}: <b>${sdNum(totN)}</b> · <b>${lsBRL(totV)}</b></span></div>`;
+  wbrCard(id, "📉 Losses", rot, tabResp + `<div class="card-title" style="margin:14px 0 6px;font-size:13px">DOPs com mais pacotes perdidos</div>` + tabTop + (top.length ? rodape : ""));
+}
+
 function renderWbr(){
   if(!WBR) return;
   const F = WBR_F;
@@ -7848,6 +7891,7 @@ function renderWbr(){
   semanal("wbr-card-mis", "🔍 Mis-Scan", "Mis Scan", "Top 10 Mis Scan", r=>r.mis, "mis");
   semanal("wbr-card-sd", "⏱ Same Day", "Fora do Same Day", "Top 10 fora do Same Day", wbrForaSd, "sd");
   semanal("wbr-card-fifo", "📅 FIFO", "Pacotes fora do FIFO", "Top 10 ofensores FIFO", r=>r.semFifo, "fifo");
+  wbrLosses(semFech, diasFech);
 
   wbrJustLigar();
   document.querySelectorAll("#sec-wbr .wbr-resp").forEach(tr=> tr.onclick = ()=>{ F.resp = F.resp===tr.dataset.resp ? "" : tr.dataset.resp; renderWbr(); });
