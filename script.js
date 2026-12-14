@@ -4202,7 +4202,8 @@ function renderSameDaySection(){
     + (SD_SEC_INFO.refDia!==SD_SEC_INFO.ultimoDia ? " · último dia disponível: " + fmtDiaBR(SD_SEC_INFO.ultimoDia) : "")
     // dia mais novo que ainda não carregou por completo na base de origem
     + ((SD_SEC_INFO.diasPendentes||[]).length ? " · " + SD_SEC_INFO.diasPendentes.map(d=>fmtDiaBR(d.dia)).join(", ")
-        + " ainda não carregou na base (" + SD_SEC_INFO.diasPendentes.map(d=>sdNum(d.pacotes)).join(", ") + " pacotes)" : "");
+        + " ainda não carregou na base (" + SD_SEC_INFO.diasPendentes.map(d=>sdNum(d.pacotes)).join(", ") + " pacotes)"
+        + " · resultado parcial, os números podem mudar quando a base completar" : "");
   // KPIs do escopo filtrado
   const t = sdTotais(sdFiltrar(SD_ROWS));
   renderKpis("sd-kpis", [
