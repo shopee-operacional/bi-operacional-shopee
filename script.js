@@ -4370,10 +4370,13 @@ function renderSameDaySection(){
   sdTrend();
   renderSdRanking();
 }
-// ==================== ABA LEAD TIME (planilha "Lead time & on hold") ====================
-// Lead time = SOMA(time_total_svp) / SOMA(orders_total_svp), por canal (SVP / Seller).
+// ==================== ABA LEAD TIME (planilha "Daily FM - Regional 4", aba "speed bd") ====================
+// Lead time = SOMA(time_total) / SOMA(orders_total), por canal (SVP / Seller).
 // Dados via ?tipo=leadtime (LeadTime.gs). Carrega só quando a aba é aberta.
+// A base nova vem por STATION (sem DOP, pickup e on hold): quando o LeadTime.gs
+// manda nivel:"station", a aba esconde o que não existe e o ranking vira por station.
 let LT = null;            // { rows, trend, periodoIni, periodoFim, diasDisponiveis... }
+function ltPorStation(){ return !!(LT && LT.nivel === "station"); }
 let LT_LOADED = false;
 const LT_CACHE = {};
 // --- Abertura rápida da aba ---
@@ -4388,7 +4391,7 @@ let LT_SEQ = 0;           // nº do último pedido; resposta de pedido antigo n�
 let LT_BUSCOU = false;    // a busca padrão já foi feita nesta sessão?
 let LT_NOTA = "";         // complemento do subtítulo ("atualizando…", aviso de cópia salva)
 let LT_COPIA_EM = null;   // quando a cópia guardada que está na tela foi salva (null = tela com dados novos)
-const LT_LS_KEY = "ltUltimo_v2";
+const LT_LS_KEY = "ltUltimo_v3"; // v3 = base nova (speed bd); não reaproveita a cópia da base antiga
 const LT_LS_MAX_MS = 3 * 24 * 60 * 60 * 1000; // cópia com mais de 3 dias não é usada
 // Guarda a resposta JÁ ajustada para 7 dias de calendário (e o período pedido),
 // pra que na próxima abertura a cópia mostrada na hora já seja a certa.
@@ -4645,9 +4648,9 @@ function ltTipHtml(titulo, o){
   return `<div class="t">${esc(titulo)}</div>
     <div class="r">Lead time <b>${ltFmt(o.lead)}</b></div>
     <div class="r">Pedidos <b>${sdNum(o.orders)}</b></div>
-    <div class="r">Pickup <b>${sdNum(o.pickup)}</b></div>
-    <div class="r">On hold <b>${sdNum(o.onhold)}</b></div>
-    ${o.nDops ? `<div class="r">DOPs <b>${sdNum(o.nDops)}</b></div>` : ""}`;
+    ${ltPorStation() ? "" : `<div class="r">Pickup <b>${sdNum(o.pickup)}</b></div>
+    <div class="r">On hold <b>${sdNum(o.onhold)}</b></div>`}
+    ${o.nDops && !ltPorStation() ? `<div class="r">DOPs <b>${sdNum(o.nDops)}</b></div>` : ""}`;
 }
 // Barras horizontais: comprimento = lead time (quanto maior, pior). Linha tracejada = média do conjunto.
 function ltBarras(elId, grupos, selecionado, onClick, ref, refLabel, campoValor, fmt){
@@ -4721,23 +4724,31 @@ function ltTrend(){
     const [a,mm,d] = dias[i].split("-");
     sdTip(`<div class="t">${d}/${mm}/${a}</div>` + series.map(s=> s.pts[i]
       ? `<div class="r"><span><i class="lt-dot" style="background:${s.cor}"></i>${esc(s.canal)}</span><b>${ltFmt(s.pts[i].lead)}</b></div>` : "").join("")
-      + `<div class="r" style="margin-top:4px;border-top:1px solid var(--border);padding-top:4px">On hold <b>${sdNum(series.reduce((t,s)=>t+(s.pts[i]?s.pts[i].onhold:0),0))}</b></div>`, ev);
+      + (ltPorStation() ? "" : `<div class="r" style="margin-top:4px;border-top:1px solid var(--border);padding-top:4px">On hold <b>${sdNum(series.reduce((t,s)=>t+(s.pts[i]?s.pts[i].onhold:0),0))}</b></div>`), ev);
   });
   hit.addEventListener("mouseleave", ()=>{ cross.style.display = "none"; sdTip(null); });
 }
-const LT_RANK_COLS = [
+const LT_RANK_COLS_DOP = [
   {k:"pos", l:"#", num:true, nosort:true},
   {k:"dop", l:"DOP"}, {k:"nome", l:"Agência"}, {k:"station", l:"Station"}, {k:"canal", l:"Canal"},
   {k:"orders", l:"Pedidos", num:true}, {k:"lead", l:"Lead time", num:true}, {k:"tempo", l:"Tempo total", num:true},
   {k:"pickup", l:"Pickup", num:true}, {k:"trips", l:"Viagens", num:true}, {k:"onhold", l:"On hold", num:true},
   {k:"just", l:"Última justificativa"}
 ];
+// base nova (speed bd): uma linha por station × canal
+const LT_RANK_COLS_ST = [
+  {k:"pos", l:"#", num:true, nosort:true},
+  {k:"station", l:"Station"}, {k:"subreg", l:"Sub-regional"}, {k:"canal", l:"Canal"},
+  {k:"orders", l:"Pedidos", num:true}, {k:"lead", l:"Lead time", num:true}, {k:"tempo", l:"Tempo total", num:true}
+];
 function ltBadge(v, ref){ return v > ref*1.5 ? "critical" : v > ref ? "warning" : "good"; }
 function renderLtRanking(){
   const el = document.getElementById("lt-ranking"); if(!el || !LT) return;
-  let rows = ltFiltrar(LT.rows).filter(r=>r.orders>0).map(r=>Object.assign({}, r, { dop:"DOP"+r.id, lead: ltLead(r) }));
+  const porSt = ltPorStation();
+  const LT_RANK_COLS = porSt ? LT_RANK_COLS_ST : LT_RANK_COLS_DOP;
+  let rows = ltFiltrar(LT.rows).filter(r=>r.orders>0).map(r=>Object.assign({}, r, { dop: porSt ? r.station : "DOP"+r.id, lead: ltLead(r) }));
   const ref = ltTotais(rows).lead;
-  if(ltView.busca) rows = rows.filter(r=> (r.dop+" "+r.nome+" "+r.station+" "+r.just).toLowerCase().includes(ltView.busca));
+  if(ltView.busca) rows = rows.filter(r=> (r.dop+" "+r.nome+" "+r.station+" "+(r.subreg||"")+" "+r.canal+" "+r.just).toLowerCase().includes(ltView.busca));
   const st = ltView.sort;
   rows.sort((a,b)=>{ const va=a[st.key], vb=b[st.key];
     const c = typeof va==="number" ? va-vb : String(va||"").localeCompare(String(vb||""),"pt-BR");
@@ -4752,23 +4763,30 @@ function renderLtRanking(){
       case "nome": return `<span title="${esc(r.nome)}">${esc(corta(r.nome||"—",26))}</span>`;
       case "just": return `<span title="${esc(r.just)}">${esc(corta(r.just||"—",30))}</span>`;
       case "lead": return `<span class="badge ${ltBadge(r.lead, ref)}"><span class="ic"></span>${ltFmt(r.lead)}</span>`;
-      case "dop": case "station": case "canal": return esc(r[c.k]||"—");
+      case "dop": case "station": case "canal": case "subreg": return esc(r[c.k]||"—");
       default: return sdNum(r[c.k]);
     }
   };
   el.innerHTML = `<thead><tr>${LT_RANK_COLS.map(c=>`<th class="${c.num?"num":""}" data-k="${c.k}" ${c.nosort?'style="cursor:default"':""}>${c.l}${seta(c.k)}</th>`).join("")}</tr></thead>
     <tbody>${vis.map((r,i)=>`<tr data-dop="${esc(r.id)}">${LT_RANK_COLS.map(c=>`<td class="${c.num?"num":""}">${cel(c,r,i)}</td>`).join("")}</tr>`).join("")
-      || `<tr><td colspan="${LT_RANK_COLS.length}"><div class="empty-state">Nenhuma agência para esse filtro.</div></td></tr>`}</tbody>
-    ${rows.length?`<tfoot><tr style="font-weight:700"><td></td><td colspan="4">Total (${sdNum(rows.length)} linhas)</td>
+      || `<tr><td colspan="${LT_RANK_COLS.length}"><div class="empty-state">${porSt ? "Nenhuma station" : "Nenhuma agência"} para esse filtro.</div></td></tr>`}</tbody>
+    ${rows.length?`<tfoot><tr style="font-weight:700"><td></td><td colspan="${porSt ? 3 : 4}">Total (${sdNum(rows.length)} linhas)</td>
       <td class="num">${sdNum(tot.orders)}</td><td class="num">${ltFmt(tot.lead)}</td><td class="num">${sdNum(tot.tempo)}</td>
-      <td class="num">${sdNum(tot.pickup)}</td><td class="num"></td><td class="num">${sdNum(tot.onhold)}</td><td></td></tr></tfoot>`:""}`;
+      ${porSt ? "" : `<td class="num">${sdNum(tot.pickup)}</td><td class="num"></td><td class="num">${sdNum(tot.onhold)}</td><td></td>`}</tr></tfoot>`:""}`;
   el.querySelectorAll("th").forEach(th=>{
     const k = th.dataset.k; if(k==="pos") return;
-    th.onclick = ()=>{ if(st.key===k) st.dir*=-1; else { st.key=k; st.dir = (["dop","nome","station","canal","just"].includes(k)) ? 1 : -1; } renderLtRanking(); };
+    th.onclick = ()=>{ if(st.key===k) st.dir*=-1; else { st.key=k; st.dir = (["dop","nome","station","subreg","canal","just"].includes(k)) ? 1 : -1; } renderLtRanking(); };
   });
+  // clique na linha: por DOP abre o detalhe da agência; por station, filtra a station
   el.querySelectorAll("tbody tr[data-dop]").forEach(tr=>{
-    tr.onclick = ()=>{ const d = DATA.find(x=>dopKey(x.dop)===tr.dataset.dop); if(d) openDetail(d.dop); };
+    tr.onclick = porSt
+      ? ()=>{ const r = rows.find(x=>x.id===tr.dataset.dop); if(r) ltSet("station", ltView.station===r.station ? "" : r.station); }
+      : ()=>{ const d = DATA.find(x=>dopKey(x.dop)===tr.dataset.dop); if(d) openDetail(d.dop); };
   });
+  // títulos e busca de acordo com a base
+  const card = el.closest(".card");
+  const tit = card && card.querySelector(".card-title"); if(tit) tit.textContent = porSt ? "Ranking por Station" : "Ranking por Agência";
+  const bx = document.getElementById("lt-busca"); if(bx) bx.placeholder = porSt ? "Buscar por station, sub-regional ou canal…" : "Buscar por DOP, agência, station ou justificativa…";
   const more = document.getElementById("lt-ranking-more");
   if(more){
     more.style.display = rows.length > LT_RANK_PREVIEW ? "" : "none";
@@ -4788,14 +4806,21 @@ function renderLeadTime(){
   const t = ltTotais(escopo);
   const porCanal = ltAgrupar(ltFiltrar(LT.rows,["canal"]), "canal");
   const lc = n => { const g = porCanal.find(x=>x.label===n); return g ? ltFmt(g.lead) : "—"; };
+  const porSt = ltPorStation();
+  const nSt = new Set(escopo.filter(r=>r.orders>0).map(r=>r.station)).size;
   renderKpis("lt-kpis", [
-    {label:"Lead time" + (ltView.canal ? " (" + ltView.canal + ")" : ""), value: ltFmt(t.lead), icon:"⏱", sub: sdNum(t.nDops) + " DOPs"},
+    {label:"Lead time" + (ltView.canal ? " (" + ltView.canal + ")" : ""), value: ltFmt(t.lead), icon:"⏱", sub: porSt ? sdNum(nSt) + " stations" : sdNum(t.nDops) + " DOPs"},
     {label:"Lead time SVP", value: lc("SVP"), icon:"🏪"},
     {label:"Lead time Seller", value: lc("Seller"), icon:"🛍"},
     {label:"Pedidos", value: sdNum(t.orders), icon:"🧾"},
+  ].concat(porSt ? [] : [
     {label:"Pickup", value: sdNum(t.pickup), icon:"⬆"},
     {label:"On hold", value: sdNum(t.onhold), icon:"⏸", cls: t.onhold>0?"warn":""},
-  ]);
+  ]));
+  // base nova não tem on hold: esconde o card e deixa a linha de evolução na largura toda
+  const cardOn = document.getElementById("lt-chart-onhold"), cardTr = document.getElementById("lt-chart-trend");
+  if(cardOn && cardOn.closest(".card")) cardOn.closest(".card").style.display = porSt ? "none" : "";
+  if(cardTr && cardTr.closest(".card")) cardTr.closest(".card").style.gridColumn = porSt ? "1 / -1" : "";
   const baseReg = ltFiltrar(LT.rows,["subreg","station"]);
   ltBarras("lt-chart-subreg", ltAgrupar(baseReg,"subreg").sort((a,b)=>a.label.localeCompare(b.label,"pt-BR")),
     ltView.subreg, lbl=> ltSet("subreg", ltView.subreg===lbl ? "" : lbl), ltTotais(baseReg).lead, "Regional 4");
@@ -8604,7 +8629,17 @@ function juMontarInd(def, s, dia, otpOk, ldOk){
     const lead = tempo / ord;
     o.ok = lead <= JU_META_LT;
     o.valor = juHoras(lead) + " · meta " + JU_META_LT + "h";
-    if(!o.ok){
+    // base nova (speed bd) vem por station, sem DOP: mostra a abertura por canal
+    const porStation = s.ltRows.length && s.ltRows.every(r => String(r.id) === String(r.station));
+    if(!o.ok && porStation){
+      const porCanal = {};
+      s.ltRows.forEach(r => { const g = porCanal[r.canal || "—"] || (porCanal[r.canal || "—"] = { canal: r.canal || "—", ord:0, tempo:0 });
+        g.ord += +r.orders || 0; g.tempo += +r.tempo || 0; });
+      o.cab = ["Canal", "Lead time", "Pedidos"];
+      o.itens = Object.values(porCanal).filter(g => g.ord > 0).map(g => Object.assign(g, { lead: g.tempo / g.ord }))
+        .sort((a,b) => b.lead - a.lead).map(g => [g.canal, juHoras(g.lead), juNum(g.ord)]);
+    }
+    else if(!o.ok){
       o.cab = ["DOP", "Agência", "Lead time", "Pedidos"];
       o.itens = Object.values(porDop).filter(g => g.ord > 0).map(g => Object.assign(g, { lead: g.tempo / g.ord }))
         .sort((a,b) => b.lead - a.lead).slice(0, JU_N_OFENSORES).map(g => [juDop(g.id), g.nome || "—", juHoras(g.lead), juNum(g.ord)]);
