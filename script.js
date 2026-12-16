@@ -400,7 +400,15 @@ if(!document.querySelector(".app")){
     <div class="section" id="sec-otp">
       <div class="section-title">Falha de OTP <span class="sd-sub" id="otp-subtitle"></span></div>
       <div class="sd-toolbar">
-        <div class="filter"><label>Período</label><select id="otp-f-per"><option value="hoje">Hoje</option><option value="ontem">D-1 (ontem)</option><option value="semana">Semana atual</option><option value="d7">Últimos 7 dias</option><option value="d30">Últimos 30 dias</option></select></div>
+        <div class="filter sd-data"><label>Data início</label><input type="date" id="otp-f-ini"></div>
+        <div class="filter sd-data"><label>Data fim</label><input type="date" id="otp-f-fim"></div>
+        <div class="sd-seg" id="otp-periodo">
+          <button data-p="hoje">Hoje</button>
+          <button data-p="ontem">D-1</button>
+          <button data-p="semana">Semana</button>
+          <button data-p="d7">7 dias</button>
+          <button data-p="d30">30 dias</button>
+        </div>
         <div class="filter"><label>Sub-regional</label><select id="otp-f-sub"></select></div>
         <div class="filter"><label>Station</label><select id="otp-f-station"></select></div>
         <div class="filter"><label>Transportadora</label><select id="otp-f-transp"></select></div>
@@ -5416,7 +5424,7 @@ function renderColetasTabela(){
 // busca de novo a cada 5 min (o Apps Script guarda a leitura por 5 min).
 // Falha de OTP = otp_status "otp_fail". % falha = tasks com falha ÷ tasks.
 let OTP = null, OTP_PEND = null;
-const OTP_F = { sub:"__default__", station:"", transp:"", tipo:"", analista:"", per:"hoje", busca:"" };
+const OTP_F = { sub:"__default__", station:"", transp:"", tipo:"", analista:"", per:"hoje", ini:"", fim:"", busca:"" }; // per "custom" = datas do calendário
 const OTP_EXP = { dop:false, drv:false, tab:false };
 const OTP_REFRESH_MS = 5 * 60 * 1000, OTP_LIM = 15, OTP_LIM_TAB = 100;
 const otpCacheLer = ()=> ldIdb("readonly", st=> st.get("otp")).catch(()=>null);
@@ -5499,7 +5507,16 @@ function otpPeriodo(){
     d7:     {rot:"últimos 7 dias", ok: r=> r.data > otpAddDia(h,-7) && r.data <= h},
     d30:    {rot:"últimos 30 dias", ok: r=> r.data > otpAddDia(h,-30) && r.data <= h}
   };
-  return P[OTP_F.per] || P.hoje;
+  if(OTP_F.per === "custom" && OTP_F.ini && OTP_F.fim){
+    const a = OTP_F.ini, b = OTP_F.fim;
+    return {rot: a===b ? fmtDiaBR(a) : fmtDiaBR(a) + " a " + fmtDiaBR(b), ok: r=> r.data >= a && r.data <= b, ini:a, fim:b};
+  }
+  const p = P[OTP_F.per] || P.hoje;
+  // datas que o preset cobre (para preencher o calendário)
+  const ds = OTP.dias.filter(d=> p.ok({data:d, semana:(OTP.rows.find(r=>r.data===d)||{}).semana}));
+  const faixa = { hoje:[h,h], ontem:[ontem,ontem], d7:[otpAddDia(h,-6),h], d30:[otpAddDia(h,-29),h] }[OTP_F.per]
+             || (ds.length ? [ds[0], ds[ds.length-1]] : [h,h]);
+  return Object.assign({ini:faixa[0], fim:faixa[1]}, p);
 }
 function otpAgrupar(lista, chave){
   const m = new Map();
@@ -5544,7 +5561,12 @@ function renderOtp(){
   opcoes("otp-f-transp", u(OTP.rows.filter(r=>otpPassa(r,"transp")),"transp"), OTP_F.transp, "Todas", v=> (typeof coTransp === "function" ? coTransp(v) : v));
   opcoes("otp-f-tipo", u(OTP.rows.filter(r=>otpPassa(r,"tipo")),"tipo"), OTP_F.tipo, "Todos");
   opcoes("otp-f-analista", u(OTP.rows.filter(r=>otpPassa(r,"analista")),"analista"), OTP_F.analista, "Todos");
-  $("otp-f-per").value = OTP_F.per;
+  // calendário: limites = dias que existem na base; valores = período atual
+  const perAtual = otpPeriodo();
+  ["otp-f-ini","otp-f-fim"].forEach((id,i)=>{ const el = $(id); if(!el) return;
+    if(OTP.dias.length){ el.min = OTP.dias[0]; el.max = OTP.hoje > OTP.dias[OTP.dias.length-1] ? OTP.hoje : OTP.dias[OTP.dias.length-1]; }
+    el.value = i ? perAtual.fim : perAtual.ini; });
+  document.querySelectorAll("#otp-periodo button").forEach(b=> b.classList.toggle("active", b.dataset.p===OTP_F.per));
   const em = OTP.em ? new Date(OTP.em) : null;
   $("otp-subtitle").textContent = "— planilha lida às " + (em ? em.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "—") + " · atualiza sozinho a cada 5 min";
 
@@ -5616,13 +5638,19 @@ function renderOtpLista(falhas){
   const $ = id => document.getElementById(id);
   if(!$("otp-f-sub")) return;
   const re = ()=>{ OTP_EXP.dop = OTP_EXP.drv = OTP_EXP.tab = false; renderOtp(); };
-  $("otp-f-per").addEventListener("change", e=>{ OTP_F.per = e.target.value; re(); });
+  document.querySelectorAll("#otp-periodo button").forEach(b=> b.addEventListener("click", ()=>{ OTP_F.per = b.dataset.p; OTP_F.ini = OTP_F.fim = ""; re(); }));
+  ["otp-f-ini","otp-f-fim"].forEach(id=> $(id).addEventListener("change", ()=>{
+    let a = $("otp-f-ini").value, b = $("otp-f-fim").value;
+    if(!a && !b) return;
+    a = a || b; b = b || a; if(a > b){ const t = a; a = b; b = t; }
+    Object.assign(OTP_F, {per:"custom", ini:a, fim:b}); re();
+  }));
   $("otp-f-sub").addEventListener("change", e=>{ OTP_F.sub = e.target.value; OTP_F.station = ""; re(); });
   $("otp-f-station").addEventListener("change", e=>{ OTP_F.station = e.target.value; re(); });
   $("otp-f-transp").addEventListener("change", e=>{ OTP_F.transp = e.target.value; re(); });
   $("otp-f-tipo").addEventListener("change", e=>{ OTP_F.tipo = e.target.value; re(); });
   $("otp-f-analista").addEventListener("change", e=>{ OTP_F.analista = e.target.value; re(); });
-  $("otp-limpar").addEventListener("click", ()=>{ Object.assign(OTP_F, {sub:"", station:"", transp:"", tipo:"", analista:"", per:"hoje", busca:""}); $("otp-busca").value = ""; re(); });
+  $("otp-limpar").addEventListener("click", ()=>{ Object.assign(OTP_F, {sub:"", station:"", transp:"", tipo:"", analista:"", per:"hoje", ini:"", fim:"", busca:""}); $("otp-busca").value = ""; re(); });
   $("otp-refresh").addEventListener("click", ()=>{ $("otp-subtitle").textContent = "— atualizando…"; loadOtp(true); });
   $("otp-dop-more").addEventListener("click", ()=>{ OTP_EXP.dop = !OTP_EXP.dop; renderOtp(); });
   $("otp-drv-more").addEventListener("click", ()=>{ OTP_EXP.drv = !OTP_EXP.drv; renderOtp(); });
