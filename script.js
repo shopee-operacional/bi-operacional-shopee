@@ -1147,6 +1147,16 @@ body{ background:#0e1013; }
   .topbar .ms-seta{ color:#8f95a0; }
   .topbar .ms.ativo .ms-txt{ color:#ff8f66; }
   .topbar .update-chip, .topbar .theme-btn:not(.primary){ background:#262a31; border-color:#353a42; color:#d5d8de; }
+  .topbar .sd-toolbar.no-topo{ margin:0; flex:1 1 0; min-width:0; gap:8px; }
+  .topbar.com-filtro-aba{ align-items:flex-start; flex-wrap:nowrap; }
+  .topbar.com-filtro-aba > .spacer{ display:none; }
+  .topbar.com-filtro-aba > .update-chip, .topbar.com-filtro-aba > .theme-btn{ flex-shrink:0; white-space:nowrap; margin-top:7px; }
+  .topbar .sd-toolbar.no-topo .filter{ min-width:120px; }
+  .topbar .sd-seg{ background:#262a31; border-color:#353a42; }
+  .topbar .sd-seg button{ color:#cfd2d8; }
+  .topbar .sd-seg button.active{ background:var(--brand); color:#fff; }
+  .topbar .sd-aviso{ background:rgba(250,178,25,.16); color:#fac775; }
+  .topbar input[type=search]:not(.filter input), .topbar input[type=text]:not(.filter input){ background:#262a31; border:1px solid #353a42; color:#f2f3f5; border-radius:8px; }
 }
 /* Modo escuro: usa as cores escuras originais do style.css no conteúdo (fundo preto) */
 [data-theme="dark"] body{ background:#000; }
@@ -3929,7 +3939,37 @@ function atualizarFiltrosTopo(secao){
   const mb = document.getElementById("mobile-filter-btn");
   if(mb) mb.style.display = esconder ? "none" : "";
   if(esconder) document.body.classList.remove("filtros-abertos");
+  subirFiltrosDaAba(esconder ? secao : "");
 }
+// Nas abas com filtro próprio, a barra de filtros da aba sobe para a faixa do
+// topo (no lugar dos filtros gerais, que ficam escondidos). Ao sair da aba, ela
+// volta para o lugar de origem. No celular fica onde sempre esteve.
+let TB_MOVIDA = null, TB_LUGAR = null, TB_SECAO = "";
+function subirFiltrosDaAba(secao){
+  TB_SECAO = secao;
+  if(TB_MOVIDA){
+    TB_LUGAR.parentNode.insertBefore(TB_MOVIDA, TB_LUGAR);
+    TB_LUGAR.remove(); TB_MOVIDA.classList.remove("no-topo");
+    document.querySelector(".topbar").classList.remove("com-filtro-aba");
+    TB_MOVIDA = TB_LUGAR = null;
+  }
+  if(!secao || window.innerWidth <= 820) return;
+  const sec = document.getElementById("sec-" + secao);
+  const bar = sec && sec.querySelector(":scope > .sd-toolbar");
+  const spacer = document.querySelector(".topbar > .spacer");
+  if(!bar || !spacer) return;
+  TB_LUGAR = document.createElement("span"); TB_LUGAR.hidden = true;
+  bar.parentNode.insertBefore(TB_LUGAR, bar);
+  spacer.parentNode.insertBefore(bar, spacer);
+  bar.classList.add("no-topo");
+  document.querySelector(".topbar").classList.add("com-filtro-aba");
+  TB_MOVIDA = bar;
+}
+let tbResize;
+window.addEventListener("resize", ()=>{ clearTimeout(tbResize); tbResize = setTimeout(()=>{
+  const deveSubir = !!TB_SECAO && window.innerWidth > 820;
+  if(deveSubir !== !!TB_MOVIDA) subirFiltrosDaAba(TB_SECAO);
+}, 200); });
 document.querySelectorAll(".nav-item").forEach(item=>{
   item.addEventListener("click", ()=>{
     atualizarFiltrosTopo(item.dataset.section);
