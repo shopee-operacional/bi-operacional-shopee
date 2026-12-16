@@ -5423,7 +5423,7 @@ function renderColetasTabela(){
 // Regional 4, últimos 35 dias. A planilha atualiza em tempo real: o painel
 // busca de novo a cada 5 min (o Apps Script guarda a leitura por 5 min).
 // Falha de OTP = otp_status "otp_fail". % falha = tasks com falha ÷ tasks.
-let OTP = null, OTP_PEND = null;
+let OTP = null, OTP_PEND = null, OTP_ERRO = ""; // OTP_ERRO: última atualização que falhou (fica no subtítulo)
 const OTP_F = { sub:"__default__", station:"", transp:"", tipo:"", analista:"", per:"hoje", ini:"", fim:"", busca:"" }; // per "custom" = datas do calendário
 const OTP_EXP = { dop:false, drv:false, tab:false };
 const OTP_REFRESH_MS = 5 * 60 * 1000, OTP_LIM = 15, OTP_LIM_TAB = 100;
@@ -5466,11 +5466,12 @@ function loadOtp(silencioso){
   OTP_PEND = fetchViaIframe(API_URL + sep + "tipo=otp", 120000).then(json=>{
     if(json && json.erro) throw new Error(json.erro);
     if(!json || !json.cols || !Array.isArray(json.rows)) throw new Error("resposta sem dados — confira se o OTP.gs e a rota ?tipo=otp do webapp.gs foram publicados");
+    OTP_ERRO = "";
     otpAplicar(json);
     otpCacheSalvar(json);
   }).catch(err=>{
     console.error("Falha de OTP:", err);
-    if(OTP){ const s = document.getElementById("otp-subtitle"); if(s) s.textContent = "— ⚠ não consegui atualizar agora (" + err.message + ")"; return; }
+    if(OTP){ OTP_ERRO = err.message; if(document.getElementById("sec-otp").classList.contains("active")) renderOtp(); return; }
     if(!silencioso || document.getElementById("sec-otp").classList.contains("active")){
       box.innerHTML = '<div class="empty-state">⚠ Não foi possível carregar as falhas de OTP (' + esc(err.message) + '). <a href="#" id="otp-retry">Tentar de novo</a></div>';
       const a = document.getElementById("otp-retry"); if(a) a.onclick = ev=>{ ev.preventDefault(); loadOtp(); };
@@ -5568,7 +5569,11 @@ function renderOtp(){
     el.value = i ? perAtual.fim : perAtual.ini; });
   document.querySelectorAll("#otp-periodo button").forEach(b=> b.classList.toggle("active", b.dataset.p===OTP_F.per));
   const em = OTP.em ? new Date(OTP.em) : null;
-  $("otp-subtitle").textContent = "— planilha lida às " + (em ? em.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "—") + " · atualiza sozinho a cada 5 min";
+  // mostra a DATA da leitura quando não é de hoje (antes só a hora, e uma cópia velha parecia nova)
+  const emTxt = !em ? "—" : (em.toDateString() === new Date().toDateString() ? "" : em.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}) + " ")
+    + "às " + em.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  $("otp-subtitle").textContent = "— planilha lida " + emTxt + " · atualiza sozinho a cada 5 min"
+    + (OTP_ERRO ? " · ⚠ não consegui atualizar agora (" + OTP_ERRO + "); mostrando a última leitura salva" : "");
 
   const per = otpPeriodo();
   const base = OTP.rows.filter(r=>otpPassa(r));
