@@ -8,7 +8,7 @@
   add("link", {rel:"apple-touch-icon", href:"icons/apple-touch-icon.png"});
   add("meta", {name:"apple-mobile-web-app-capable", content:"yes"});
   add("meta", {name:"mobile-web-app-capable", content:"yes"});
-  add("meta", {name:"apple-mobile-web-app-title", content:"BI Shopee"});
+  add("meta", {name:"apple-mobile-web-app-title", content:"Cockpit"});
 })();
 // ==================== ESTRUTURA DA PÁGINA ====================
 // Todo o HTML do painel fica aqui, e não mais no index.html. O index.html
@@ -28,19 +28,19 @@ if(!document.querySelector(".app")){
         <img src="data:image/png;base64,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" alt="Shopee" width="26" height="26" style="width:76%;height:76%;object-fit:contain;display:block;">
       </div>
       <div class="brand-text">
-        <div class="t1">Painel Operacional</div>
-        <div class="t2">Shopee</div>
+        <div class="t1">Cockpit Operacional</div>
+        <div class="t2">Shopee · First Mile</div>
       </div>
     </div>
     <label class="nav-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="nav-search" placeholder="Menu de pesquisa" autocomplete="off"></label>
     <div class="nav-group" data-group="painel">
-      <button type="button" class="nav-group-head"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-group-name">Visão Geral<small class="nav-group-sub">SVP + FM</small></span><span class="nav-group-alert"></span><svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="nav-group-head"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-group-name">Visão geral</span><span class="nav-group-alert"></span><svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="nav-group-items">
         <div class="nav-item active" data-section="resumo"><span class="nav-txt">Resumo Geral</span></div>
       </div>
     </div>
     <div class="nav-group" data-group="svp">
-      <button type="button" class="nav-group-head"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l1.5-5h13L20 10"/><path d="M4 10h16v1.5a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0z"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg><span class="nav-group-name">SVP<small class="nav-group-sub">Agências</small></span><span class="nav-group-alert"></span><svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="nav-group-head"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l1.5-5h13L20 10"/><path d="M4 10h16v1.5a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0z"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg><span class="nav-group-name">SVP · Agências</span><span class="nav-group-alert"></span><svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="nav-group-items">
         <div class="nav-item" data-section="desempenho"><span class="nav-txt">Desempenho por Agência</span></div>
         <div class="nav-item" data-section="detalhe"><span class="nav-txt">Detalhe da Agência</span></div>
@@ -55,7 +55,7 @@ if(!document.querySelector(".app")){
       </div>
     </div>
     <div class="nav-group" data-group="fm">
-      <button type="button" class="nav-group-head"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span class="nav-group-name">FM<small class="nav-group-sub">First Mile · Coletas</small></span><span class="nav-group-alert"></span><svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="nav-group-head"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span class="nav-group-name">FM · Coletas</span><span class="nav-group-alert"></span><svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="nav-group-items">
         <div class="nav-item" data-section="coletas"><span class="nav-txt">Coletas ao vivo</span></div>
         <div class="nav-item" data-section="stuck"><span class="nav-txt">Stuck</span></div>
@@ -89,7 +89,7 @@ if(!document.querySelector(".app")){
     <!-- Barra do celular: botão de menu + logo + atualizar (só aparece em telas pequenas) -->
     <div class="mobile-bar">
       <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Abrir menu">☰</button>
-      <div class="mobile-title"><span>Painel Operacional</span><b id="mobile-section-name">Resumo Geral</b></div>
+      <div class="mobile-title"><span>Cockpit Operacional</span><b id="mobile-section-name">Resumo Geral</b></div>
       <button class="mobile-filter-btn" id="mobile-filter-btn" aria-label="Filtros">Filtros<span id="mobile-filter-count"></span></button>
       <button class="mobile-refresh-btn" id="mobile-refresh-btn" aria-label="Atualizar">⟳</button>
     </div>
@@ -1057,16 +1057,155 @@ if(!document.querySelector(".app")){
 </div>
 `);
 }
+// ==================== TEMA "COCKPIT OPERACIONAL" ====================
+// Camada de visual por cima do style.css: fonte Inter, menu e topo escuros,
+// ícones de linha no lugar dos emojis, cards e tabelas mais limpos.
+// Para voltar ao visual antigo: troque TEMA_COCKPIT para false.
+const TEMA_COCKPIT = true;
+const TEMA_ICONES = {
+  "📦":"ti-package","🚚":"ti-truck","🏪":"ti-building-store","📅":"ti-calendar","🗓":"ti-calendar","🎯":"ti-target-arrow",
+  "✅":"ti-circle-check","⏳":"ti-hourglass","🚫":"ti-ban","⛔":"ti-ban","🔐":"ti-lock","🔒":"ti-lock","🔁":"ti-repeat",
+  "📍":"ti-map-pin","🧑‍💼":"ti-user","🔍":"ti-search","📉":"ti-trending-down","🔻":"ti-trending-down","🔺":"ti-trending-up",
+  "💸":"ti-cash","💰":"ti-coin","⬆":"ti-arrow-up","🧾":"ti-receipt","🧑‍✈️":"ti-steering-wheel","🤝":"ti-heart-handshake",
+  "🛍":"ti-shopping-bag","🚨":"ti-alert-triangle","⚠":"ti-alert-triangle","⚠️":"ti-alert-triangle","🚐":"ti-bus","🙅":"ti-user-x",
+  "🕘":"ti-clock","⏱":"ti-clock-hour-4","🔴":"ti-alert-circle","🔀":"ti-arrows-shuffle","📥":"ti-inbox","📋":"ti-clipboard-list",
+  "📊":"ti-chart-bar","📈":"ti-chart-line","📄":"ti-file-text","🏭":"ti-building-factory","➕":"ti-plus","✋":"ti-hand-stop",
+  "⚡":"ti-bolt","⏸":"ti-player-pause","👤":"ti-user","🏆":"ti-trophy","🔎":"ti-search","📌":"ti-pin","🧭":"ti-compass",
+  "📦️":"ti-package","🗂":"ti-folders","🏁":"ti-flag","💬":"ti-message","🛑":"ti-hand-stop","📝":"ti-notes","🧑‍🤝‍🧑":"ti-users"
+};
+function temaIcone(e){
+  if(!TEMA_COCKPIT || !e) return e || "";
+  const k = String(e).trim();
+  return TEMA_ICONES[k] ? `<i class="ti ${TEMA_ICONES[k]}" aria-hidden="true"></i>` : "";
+}
+if(TEMA_COCKPIT){
+  const lk = document.createElement("link");
+  lk.rel = "stylesheet"; lk.href = "https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css";
+  document.head.appendChild(lk);
+  document.title = "Cockpit Operacional";
+  const st = document.createElement("style");
+  st.id = "tema-cockpit";
+  st.textContent = `
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+body{ font-family:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif; background:#0e1013; -webkit-font-smoothing:antialiased; letter-spacing:-.003em; }
+.ti{ font-size:16px; line-height:1; vertical-align:-2px; }
+
+/* ---- menu lateral (claro) ---- */
+.sidebar{ --side-bg:#ffffff; --side-bg-2:#ffffff; --side-ink:#3d3d3a; --side-ink-strong:#18181a; --side-muted:#8a8984; --side-line:#ececea; border-right:1px solid #ececea; }
+.sidebar-inner{ padding:20px 12px; }
+.sidebar .brand{ padding:4px 8px 18px; gap:11px; }
+.sidebar .brand-icon{ width:36px; height:36px; border-radius:9px; background:#ffffff; box-shadow:0 0 0 1px #ececea; flex-shrink:0; }
+.sidebar .brand-text{ min-width:0; }
+.sidebar .brand-text .t1{ white-space:nowrap; font-size:15px; font-weight:650; color:#18181a; text-transform:none; letter-spacing:-.01em; line-height:1.2; }
+.sidebar .brand-text .t2{ font-size:11.5px; font-weight:400; color:#8a8984; letter-spacing:0; line-height:1.3; margin-top:2px; }
+.nav-search{ height:36px; border-color:#e6e5e0; background:#f6f6f4; color:#8a8984; margin:0 2px 10px; }
+.nav-search input{ color:#18181a; }
+.nav-search input::placeholder{ color:#8a8984; }
+.nav-search input::-webkit-search-cancel-button{ filter:none; }
+.nav-search:focus-within{ border-color:#ee4d2d; color:#18181a; }
+.nav-group{ border-radius:0; background:transparent !important; }
+.nav-group-head{ padding:14px 10px 6px; gap:9px; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:#8a8984; }
+.nav-group-head:hover{ background:transparent; color:#3d3d3a; }
+.nav-group.has-active > .nav-group-head{ color:#5e5d59; font-weight:600; }
+.nav-group.has-active > .nav-group-head .nav-ico{ color:#ee4d2d; }
+.nav-ico{ width:15px; height:15px; }
+.nav-chev{ width:13px; height:13px; opacity:.45; }
+.nav-group-sub{ display:none; }
+.sidebar .nav-item{ padding:8px 10px 8px 34px; margin:1px 0; border-radius:8px; font-size:13px; color:#3d3d3a; }
+.sidebar .nav-item:hover{ background:#f4f4f2; color:#18181a; }
+.sidebar .nav-item.active{ background:#fdeee9; color:#c2401f; font-weight:600; }
+.sidebar .nav-item.active::before{ display:none; }
+.sidebar .sidebar-foot{ font-size:11px; border-top-color:#ececea; }
+.sidebar .sfoot-desc, .sidebar .sfoot-line b{ color:#3d3d3a; }
+.sidebar .sidebar-foot a{ color:#c2401f; }
+.sidebar-inner:hover{ scrollbar-color:#d1d0cb transparent; }
+[data-theme="dark"] .sidebar{ --side-ink:#d8d7d2; border-right-color:#262624; }
+[data-theme="dark"] .sidebar, [data-theme="dark"] .sidebar-inner{ background:#151514; }
+[data-theme="dark"] .sidebar .brand-text .t1{ color:#fff; }
+[data-theme="dark"] .sidebar .nav-item{ color:#d8d7d2; }
+[data-theme="dark"] .sidebar .nav-item:hover{ background:#22221f; color:#fff; }
+[data-theme="dark"] .sidebar .nav-item.active{ background:rgba(255,107,69,.16); color:#ff8f66; }
+[data-theme="dark"] .nav-search{ background:#1d1d1b; border-color:#2c2c2a; }
+[data-theme="dark"] .nav-search input{ color:#fff; }
+
+/* ---- topo (filtros gerais) ---- */
+.main{ padding-top:24px; }
+.topbar{ gap:8px; margin-bottom:20px; }
+.topbar .filter{ min-width:132px; }
+.filter input[type=search], .filter input[type=text]{ border:0 !important; padding:0 !important; height:auto !important; background:transparent !important; box-shadow:none !important; }
+
+/* ---- filtros, botões e abas ---- */
+.filter{ border-radius:8px; padding:6px 12px; }
+.filter label{ text-transform:none; letter-spacing:0; font-size:11px; font-weight:500; }
+.theme-btn, .update-chip{ border-radius:8px; font-weight:500; }
+.theme-btn.primary{ font-weight:600; }
+.sd-seg{ border-radius:8px; }
+.sd-seg button{ font-weight:500; }
+
+/* ---- títulos ---- */
+.section-title{ font-size:20px; font-weight:650; letter-spacing:-.015em; margin:6px 0 14px; }
+.sd-sub{ font-size:12.5px; font-weight:400; }
+
+/* ---- cards de indicador ---- */
+.kpi-grid{ gap:12px; }
+.kpi{ border-radius:12px; padding:16px 18px; }
+.kpi-label{ text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:500; color:var(--text-secondary); gap:7px; margin-bottom:6px; }
+.kpi-label .ti{ font-size:16px; color:var(--text-muted); }
+.kpi-value{ font-size:26px; font-weight:650; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.kpi-delta{ font-size:12px; line-height:1.45; }
+
+/* ---- cards / painéis ---- */
+.card{ border-radius:12px; padding:18px 20px; }
+.card-head{ margin-bottom:14px; }
+.card-title{ font-size:14.5px; font-weight:600; gap:8px; }
+.card-title .ti{ font-size:17px; color:var(--text-muted); }
+.card-link{ font-weight:550; }
+.card-expand-btn{ border:0; border-top:1px solid var(--grid); border-radius:0; background:transparent; margin-top:6px; padding:10px 4px 0; font-weight:600; }
+.card-expand-btn:hover{ opacity:1; text-decoration:underline; }
+
+/* ---- tabelas e listas ---- */
+table.data th{ font-size:11.5px; font-weight:500; color:var(--text-muted); }
+table.data td{ padding:9px 10px; }
+.col-head{ text-transform:none; letter-spacing:0; font-size:11.5px; font-weight:500; }
+.alert-name{ font-weight:550; }
+.badge{ border-radius:6px; font-weight:550; }
+.detail-item{ border-radius:10px; }
+.detail-item .l{ text-transform:none; letter-spacing:0; font-size:11.5px; }
+.rank-num{ border-radius:6px; }
+`;
+  document.head.appendChild(st);
+
+  // Títulos dos cards: troca o emoji do começo por ícone de linha
+  const EMOJI = /^\s*(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u;
+  const trocarTitulos = ()=>{
+    document.querySelectorAll(".card-title, .section-title, .card-head > div:first-child").forEach(el=>{
+      if(el.dataset.tic) return;
+      const no = [...el.childNodes].find(n=> n.nodeType===3 && n.textContent.trim());
+      if(!no) return;
+      const m = no.textContent.match(EMOJI);
+      if(!m){ el.dataset.tic = "1"; return; }
+      const cls = TEMA_ICONES[m[1]] || TEMA_ICONES[m[1].replace(/️/g,"")];
+      no.textContent = no.textContent.slice(m[0].length);
+      if(cls) no.parentNode.insertBefore(Object.assign(document.createElement("i"), {className:"ti " + cls}), no);
+      el.dataset.tic = "1";
+    });
+  };
+  let agendado = false;
+  new MutationObserver(()=>{ if(agendado) return; agendado = true; requestAnimationFrame(()=>{ agendado = false; trocarTitulos(); }); })
+    .observe(document.body, {childList:true, subtree:true});
+  trocarTitulos();
+}
 // Ícone da aba do navegador (favicon): usa o mesmo logo do menu lateral,
 // que já vem embutido na página — não precisa de arquivo de imagem separado.
 (function(){
   const img = document.querySelector(".brand-icon img");
-  if(!img) return;
+  const svg = document.querySelector(".brand-icon svg");
+  if(!img && !svg) return;
   let link = document.querySelector('link[rel="icon"]');
   if(!link){ link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); }
-  link.type = "image/png";
   link.removeAttribute("sizes");
-  link.href = img.src;
+  if(img){ link.type = "image/png"; link.href = img.src; }
+  else { link.type = "image/svg+xml"; link.href = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#ee4d2d"/><g transform="translate(4 4)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + svg.innerHTML + '</g></svg>'); }
 })();
 const CATS = ["#2a78d6","#eb6834","#1baf7a","#eda100","#e87ba4","#008300","#4a3aa7","#e34948"];
 function num(v){ return (v===null||v===undefined||isNaN(v)) ? 0 : +v; }
@@ -3308,7 +3447,7 @@ function renderKpis(targetId, cards){
   cards.forEach(k=>{
     const div = document.createElement("div");
     div.className = "kpi"+(k.cls?" "+k.cls:"");
-    div.innerHTML = `<div class="kpi-label">${k.icon} ${k.label}</div><div class="kpi-value">${k.value}</div>` + (k.sub ? `<div class="kpi-delta">${k.sub}</div>` : "");
+    div.innerHTML = `<div class="kpi-label">${temaIcone(k.icon)} ${k.label}</div><div class="kpi-value">${k.value}</div>` + (k.sub ? `<div class="kpi-delta">${k.sub}</div>` : "");
     if(k.title) div.title = k.title;
     if(k.info){
       div.classList.add("has-info");
