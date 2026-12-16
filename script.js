@@ -45,6 +45,7 @@ if(!document.querySelector(".app")){
         <div class="nav-item" data-section="desempenho"><span class="nav-txt">Desempenho por Agência</span></div>
         <div class="nav-item" data-section="detalhe"><span class="nav-txt">Detalhe da Agência</span></div>
         <div class="nav-item" data-section="backlog"><span class="nav-txt">Análise de Backlog</span><span class="nav-badge" id="nav-backlog-badge" style="display:none">0</span></div>
+        <div class="nav-item" data-section="excelencia"><span class="nav-txt">Programa de Excelência</span></div>
         <div class="nav-item" data-section="notasfiscais"><span class="nav-txt">Pagamentos</span><span class="nav-badge" id="nav-nf-badge" style="display:none">0</span></div>
         <div class="nav-item" data-section="crm"><span class="nav-txt">CRM</span></div>
         <div class="nav-item" data-section="historico"><span class="nav-txt">Inbound Pós-Fechamento</span></div>
@@ -590,6 +591,45 @@ if(!document.querySelector(".app")){
     </div>
 
     <!-- NOTAS FISCAIS PENDENTES -->
+    <!-- PROGRAMA DE EXCELÊNCIA -->
+    <div class="section" id="sec-excelencia">
+      <div class="section-title">Programa de Excelência <span class="sd-sub" id="exc-subtitle"></span></div>
+      <div class="sd-toolbar">
+        <div class="filter"><label>Período</label><select id="exc-f-per"></select></div>
+        <div class="filter"><label>Regional</label><select id="exc-f-reg"></select></div>
+        <div class="filter"><label>Sub-regional</label><select id="exc-f-sub"></select></div>
+        <div class="filter" style="min-width:180px"><label>DOP</label><input type="search" id="exc-f-dop" placeholder="Nº ou nome da agência" autocomplete="off"></div>
+        <div class="filter"><label>Analista</label><select id="exc-f-analista"></select></div>
+        <div class="filter"><label>Medalha</label><select id="exc-f-med"></select></div>
+        <button class="theme-btn" id="exc-limpar">Limpar filtros</button>
+        <button class="theme-btn" id="exc-refresh">⟳ Atualizar</button>
+      </div>
+      <div id="exc-loading"></div>
+      <div id="exc-conteudo" style="display:none">
+        <div class="kpi-grid exc-kpis" id="exc-kpis"></div>
+        <div class="grid2 exc-g">
+          <div class="card">
+            <div class="card-head"><div class="card-title">📊 Distribuição por medalha</div><div class="sd-hint">clique para filtrar</div></div>
+            <div id="exc-dist"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">🚫 Por que ficaram inaptas</div><div class="sd-hint">uma agência pode ter mais de um motivo</div></div>
+            <div id="exc-motivos"></div>
+            <div class="card-head" style="margin-top:18px"><div class="card-title">⚠ Pênaltis mais comuns</div><div class="sd-hint">agências com o pênalti</div></div>
+            <div id="exc-pens"></div>
+            <div class="card-head" style="margin-top:18px"><div class="card-title">📉 Onde as agências mais perdem pontos</div><div class="sd-hint">pontos que faltam, somados</div></div>
+            <div id="exc-perdas"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-head"><div class="card-title">🏪 Agências</div><div class="sd-hint" id="exc-tab-hint"></div></div>
+          <div class="table-wrap"><table class="data" id="exc-tab"></table></div>
+          <div class="card-expand-btn" id="exc-more" style="display:none"></div>
+        </div>
+        <div class="card" id="exc-det" style="display:none"></div>
+      </div>
+    </div>
+
     <div class="section" id="sec-notasfiscais">
       <div class="section-title">Pagamentos</div>
       <div class="card">
@@ -1070,7 +1110,7 @@ const TEMA_ICONES = {
   "🛍":"ti-shopping-bag","🚨":"ti-alert-triangle","⚠":"ti-alert-triangle","⚠️":"ti-alert-triangle","🚐":"ti-bus","🙅":"ti-user-x",
   "🕘":"ti-clock","⏱":"ti-clock-hour-4","🔴":"ti-alert-circle","🔀":"ti-arrows-shuffle","📥":"ti-inbox","📋":"ti-clipboard-list",
   "📊":"ti-chart-bar","📈":"ti-chart-line","📄":"ti-file-text","🏭":"ti-building-factory","➕":"ti-plus","✋":"ti-hand-stop",
-  "⚡":"ti-bolt","⏸":"ti-player-pause","👤":"ti-user","🏆":"ti-trophy","🔎":"ti-search","📌":"ti-pin","🧭":"ti-compass",
+  "⚡":"ti-bolt","⏸":"ti-player-pause","👤":"ti-user","🏆":"ti-award","🔎":"ti-search","📌":"ti-pin","🧭":"ti-compass",
   "📦️":"ti-package","🗂":"ti-folders","🏁":"ti-flag","💬":"ti-message","🛑":"ti-hand-stop","📝":"ti-notes","🧑‍🤝‍🧑":"ti-users"
 };
 function temaIcone(e){
@@ -1224,7 +1264,7 @@ table.data td{ padding:9px 10px; }
   };
   // Título de cada tela: etiqueta laranja com o ícone da tela
   const TITULO_ICONES = [
-    ["lead time","ti-clock-hour-4"], ["same day","ti-calendar-time"], ["falha de otp","ti-lock"], ["coletas ao vivo","ti-truck-delivery"],
+    ["programa de excel","ti-award"], ["lead time","ti-clock-hour-4"], ["same day","ti-calendar-time"], ["falha de otp","ti-lock"], ["coletas ao vivo","ti-truck-delivery"],
     ["stuck","ti-package"], ["backlog seller","ti-packages"], ["forecast","ti-target-arrow"], ["alocações","ti-route"],
     ["plano de sábado","ti-calendar-event"], ["desempenho por loja","ti-building-store"], ["tratativas de nss","ti-message-report"],
     ["base de dados","ti-database"], ["justificativas","ti-file-pencil"], ["desempenho por agência","ti-chart-bar"],
@@ -3932,7 +3972,7 @@ function renderAll(){
 // Risco) só valem para Resumo Geral, Desempenho, Detalhe, Análise de Backlog,
 // Base de Dados e Histórico Pós-Fechamento. Nas abas com filtro próprio
 // (Same Day, Lead Time, Alocações, Pagamentos, CRM) eles ficam escondidos.
-const SECOES_SEM_FILTRO_TOPO = ["coletas", "stuck", "planosab", "otp", "losses", "wbr", "sameday", "leadtime", "volume", "forecast", "backlogloja", "alocacoes", "loja", "nss", "notasfiscais", "crm", "justificativas"];
+const SECOES_SEM_FILTRO_TOPO = ["excelencia", "coletas", "stuck", "planosab", "otp", "losses", "wbr", "sameday", "leadtime", "volume", "forecast", "backlogloja", "alocacoes", "loja", "nss", "notasfiscais", "crm", "justificativas"];
 function atualizarFiltrosTopo(secao){
   const esconder = SECOES_SEM_FILTRO_TOPO.includes(secao);
   document.querySelectorAll(".topbar > .filter").forEach(f=> f.style.display = esconder ? "none" : "");
@@ -3990,6 +4030,7 @@ document.querySelectorAll(".nav-item").forEach(item=>{
     if(item.dataset.section === "losses"){ if(!LS) loadLosses(); else { renderLosses(); if(!LS_PEND && lsVelho()) loadLosses(true); } }
     if(item.dataset.section === "planosab"){ if(!PS) loadPlanoSab(); else { renderPlanoSab(); if(!PS_PEND && psVelho()) loadPlanoSab(true); } }
     if(item.dataset.section === "stuck"){ if(!ST) loadStuck(); else { renderStuck(); if(!ST_PEND && stVelho()) loadStuck(true); } }
+    if(item.dataset.section === "excelencia"){ if(!EXC) loadExc(); else { renderExc(); if(!EXC_PEND && EXC.em && Date.now() - new Date(EXC.em).getTime() > 10*60*1000) loadExc(); } }
     if(item.dataset.section === "otp"){ if(!OTP) loadOtp(); else { renderOtp(); if(!OTP_PEND && otpVelho()) loadOtp(true); } }
     if(item.dataset.section === "backlogloja"){ if(!BL_LOADED) loadBacklogLoja(); else renderBacklogLoja(); }
     if(item.dataset.section === "volume"){ if(!VC_LOADED){ if(!VC_PEND) loadVolume(); } else renderVolume(); }
@@ -5651,6 +5692,350 @@ function renderColetasTabela(){
     if(document.hidden || !document.getElementById("sec-coletas").classList.contains("active")) return;
     loadColetas(true);
   }, CO_REFRESH_MS);
+})();
+// ==================== PROGRAMA DE EXCELÊNCIA (grupo SVP) ====================
+// ?tipo=excelencia (Excelencia.gs) — aba "Report oficial | Vigente" da planilha
+// "Report | Programa de Excelência das Agência Oficial 2026".
+// Medalha, nota, pontos por indicador, pênaltis, critérios de entrada e o que
+// falta para a próxima medalha. Station e sub-regional vêm da BASE_TRATADA (DOP).
+let EXC = null, EXC_PEND = null, EXC_SEL = "", EXC_TODAS = false;
+const EXC_F = { per:"", reg:"__default__", sub:"", dop:"", analista:"", med:"" };
+const EXC_IND_INFO = [
+  {k:"rr",   nome:"Participação em RR", curto:"RR",   max:10, faixas:[0,10]},
+  {k:"lt",   nome:"Lead time",          curto:"LT",   max:20, faixas:[0,8,10,12,20]},
+  {k:"sd",   nome:"Same Day",           curto:"SD",   max:16, faixas:[0,10,12,16]},
+  {k:"sem",  nome:"Horário semana",     curto:"Sem",  max:16, faixas:[0,5,6,8,10,16]},
+  {k:"sab",  nome:"Horário sábado",     curto:"Sáb",  max:16, faixas:[0,5,8,10,12,16]},
+  {k:"otp",  nome:"OTP",                curto:"OTP",  max:12, faixas:[0,6,7,8,9,12]},
+  {k:"fifo", nome:"FIFO",               curto:"FIFO", max:10, faixas:[0,3,5,7,10]},
+  {k:"bags", nome:"Bônus Bags in PUDO", curto:"Bags", max:5,  faixas:[0,5]}
+];
+const EXC_MED = [
+  {k:"platina", nome:"Platina", min:90, fixo:500, pct:4, cor:"#5f7594", cls:"pl"},
+  {k:"ouro",    nome:"Ouro",    min:80, fixo:300, pct:3, cor:"#c9a227", cls:"ou"},
+  {k:"prata",   nome:"Prata",   min:70, fixo:200, pct:2, cor:"#9aa0a8", cls:"pr"},
+  {k:"bronze",  nome:"Bronze",  min:60, fixo:100, pct:1, cor:"#b0683d", cls:"br"},
+  {k:"inota",   nome:"Inapto por nota",      cor:"#e07a7a", cls:"in"},
+  {k:"icrit",   nome:"Inapto nos critérios", cor:"#d23c3c", cls:"in"}
+];
+const excMed = k => EXC_MED.find(m=> m.k===k) || EXC_MED[5];
+// régua de um indicador para a agência: a que aparece na planilha (separada por
+// quem participa do Bags in PUDO, que tem pontuação maior); senão, a do PDF
+function excRegua(i, r){
+  const rg = EXC && EXC.regua && EXC.regua[i.k];
+  let f = rg ? (r && rg[excSim(r.v_bags) ? "sim" : "nao"] && rg[excSim(r.v_bags) ? "sim" : "nao"].length ? rg[excSim(r.v_bags) ? "sim" : "nao"] : rg.todos) : null;
+  f = (f && f.length) ? [...new Set(f.concat(i.faixas))].sort((a,b)=> a-b) : i.faixas;
+  return { max: Math.max(i.max, f[f.length-1]), faixas: f };
+}
+(function(){
+  const st = document.createElement("style");
+  st.textContent = `
+.exc-kpis{ grid-template-columns:repeat(7,minmax(0,1fr)); }
+@media (max-width:1200px){ .exc-kpis{ grid-template-columns:repeat(4,1fr); } }
+@media (max-width:700px){ .exc-kpis{ grid-template-columns:repeat(2,1fr); } }
+.exc-g{ grid-template-columns:1.35fr 1fr; }
+@media (max-width:1100px){ .exc-g{ grid-template-columns:1fr; } }
+.exc-stack{ display:flex; height:34px; border-radius:8px; overflow:hidden; margin-bottom:14px; }
+.exc-stack div{ display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:600; cursor:pointer; min-width:0; }
+.exc-leg{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+@media (max-width:700px){ .exc-leg{ grid-template-columns:repeat(2,1fr); } }
+.exc-lg{ display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--grid); border-radius:10px; cursor:pointer; }
+.exc-lg.sel{ border-color:var(--brand); background:var(--brand-bg); }
+.exc-lg b{ display:block; font-size:16px; font-variant-numeric:tabular-nums; }
+.exc-lg span{ font-size:11.5px; color:var(--text-muted); }
+.exc-md{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+.exc-bdg{ display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+.exc-bdg .ti{ font-size:14px; vertical-align:0; }
+.exc-pl{ background:#e6ebf2; color:#3d5170; } .exc-ou{ background:#fbf0d2; color:#8a6200; } .exc-pr{ background:#eceef0; color:#555b63; }
+.exc-br{ background:#f6e2d4; color:#8a4420; } .exc-in{ background:#fcebeb; color:#a32d2d; }
+.exc-mot{ display:flex; flex-direction:column; gap:9px; }
+.exc-mr{ display:grid; grid-template-columns:200px 1fr 40px; gap:10px; align-items:center; font-size:12.5px; }
+.exc-trk{ height:9px; background:var(--grid); border-radius:5px; overflow:hidden; }
+.exc-trk div{ height:9px; border-radius:5px; background:var(--critical); }
+.exc-mr b{ text-align:right; font-variant-numeric:tabular-nums; }
+.exc-nota{ display:flex; align-items:center; gap:8px; }
+.exc-nb{ width:70px; height:6px; border-radius:3px; background:var(--grid); }
+.exc-nb div{ height:6px; border-radius:3px; }
+.exc-mini{ display:flex; gap:3px; }
+.exc-mini span{ width:28px; text-align:center; font-size:11px; padding:2px 0; border-radius:4px; font-variant-numeric:tabular-nums; }
+.exc-ok{ background:var(--good-bg); color:var(--success-text); } .exc-mid{ background:var(--warning-bg); color:#854f0b; } .exc-bad{ background:var(--critical-bg); color:var(--critical); }
+.exc-mini .exc-na{ background:var(--grid); color:var(--text-muted); }
+.exc-falta{ font-size:12px; color:var(--text-secondary); white-space:normal; min-width:220px; }
+.exc-falta b{ color:#c2401f; }
+#exc-tab td{ white-space:nowrap; }
+#exc-tab td.exc-falta{ white-space:normal; min-width:200px; max-width:280px; }
+#exc-tab th{ font-size:11px; }
+#exc-tab tr.sel td{ background:var(--brand-bg); }
+.exc-det{ display:grid; grid-template-columns:1.2fr 1fr; gap:24px; }
+@media (max-width:900px){ .exc-det{ grid-template-columns:1fr; } }
+.exc-br2{ display:grid; grid-template-columns:170px 1fr 54px; gap:10px; align-items:center; margin-bottom:9px; font-size:12.5px; }
+.exc-br2 .exc-trk div{ background:var(--brand); }
+.exc-br2 b{ text-align:right; font-variant-numeric:tabular-nums; }
+.exc-chk{ display:flex; flex-direction:column; gap:7px; font-size:12.5px; }
+.exc-chk div{ display:flex; gap:8px; align-items:center; }
+.exc-prox{ background:var(--brand-bg); border:1px solid rgba(238,77,45,.25); border-radius:10px; padding:12px 14px; font-size:12.5px; margin-top:12px; line-height:1.5; }
+.exc-prox b{ color:#c2401f; }
+.exc-hist{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; font-size:12px; color:var(--text-muted); align-items:center; }
+`;
+  document.head.appendChild(st);
+})();
+
+const EXC_PEN = [
+  {k:"penFifo", nome:"FIFO (violações)"}, {k:"penLost", nome:"Lost / perda"}, {k:"penNss", nome:"No show semanal"},
+  {k:"penNsb", nome:"No show sábado"}, {k:"penIns", nome:"Inbound pós-fechamento"}
+];
+const excReais = v => "R$ " + (+v||0).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+const excSim = v => /^s(im)?$/i.test(String(v||"").trim());
+const excNao = v => /^n(ao|ão)?$/i.test(String(v||"").trim());
+function excMotivos(r){
+  // a planilha já escreve o motivo ("3. Não enviou NF ao sistema"); usa ele quando houver
+  const t = String(r.motivo||"").trim();
+  if(t && !/:\s*ok\s*$/i.test(t) && !/^ok$/i.test(t)){
+    const s = t.replace(/^\d+\s*[.)-]\s*/, "").replace(/^dop\s+/i, "");
+    return [s.charAt(0).toUpperCase() + s.slice(1)];
+  }
+  const m = [];
+  if(excSim(r.improd)) m.push("Improdutiva no período");
+  if(excNao(r.nf)) m.push("Não emitiu / validou NF no SVP");
+  if(excSim(r.inativo)) m.push("Inativa em parte do mês");
+  if(excSim(r.fraude)) m.push("Advertência de fraude (60 dias)");
+  if(excSim(r.notif)) m.push("Notificação (30 dias)");
+  if(!m.length && excNao(r.crit)) m.push("Não atendeu os critérios de entrada");
+  return m;
+}
+// nota: a da planilha; se não tiver, soma dos pontos − pênaltis
+function excNota(r){
+  if(r.nota !== "" && r.nota != null) return +r.nota;
+  const ps = EXC_IND_INFO.map(i=> r["p_"+i.k]).filter(x=> x !== "" && x != null);
+  if(!ps.length) return null;
+  return ps.reduce((a,b)=> a + +b, 0) - (+r.pen || 0);
+}
+function excClasse(r){
+  const t = String(r.medalha||"").toLowerCase();
+  for(const k of ["platina","ouro","prata","bronze"]) if(t.indexOf(k) >= 0) return k;
+  const mot = excMotivos(r);
+  if(/inapt/.test(t)) return (mot.length || /crit/.test(t)) ? "icrit" : "inota";
+  if(mot.length || excNao(r.crit)) return "icrit";
+  const n = excNota(r);
+  if(n == null) return "icrit";
+  const m = EXC_MED.find(x=> x.min != null && n >= x.min);
+  return m ? m.k : "inota";
+}
+// valor medido de cada indicador, com unidade
+function excFmtInd(k, v){
+  if(v === "" || v == null) return "";
+  const n = Number(String(v).replace(",", "."));
+  if(!isFinite(n) || String(v).trim() === "") return String(v);
+  if(k === "lt") return String(Math.round(n*10)/10).replace(".", ",") + "h";
+  if(k === "sd" || k === "fifo") return (n <= 1.5 ? n*100 : n).toFixed(1).replace(".", ",").replace(",0", "") + "%";
+  if(k === "otp") return Math.round(n) + (Math.round(n) === 1 ? " falha" : " falhas");
+  return String(v);
+}
+const excFmtV = v => { const n = Number(v); return v === "" || v == null ? "" : (isFinite(n) && String(v).trim() !== "" ? (Math.abs(n) <= 1 && n !== 0 && !Number.isInteger(n) ? (n*100).toFixed(1).replace(".",",") + "%" : String(Math.round(n*100)/100).replace(".",",")) : String(v)); };
+// o que falta para a próxima medalha (indicador com o ganho mais curto que resolve)
+function excFalta(r, cls){
+  if(cls === "icrit") return { txt: excMotivos(r).join(" · ") || "Não atendeu os critérios de entrada", pts:null, alvo:null, ganhos:[] };
+  if(cls === "platina") return { txt: "Na medalha máxima", pts:0, alvo:null, ganhos:[] };
+  const n = excNota(r) || 0;
+  const ordem = ["bronze","prata","ouro","platina"];
+  const alvo = cls === "inota" ? excMed("bronze") : excMed(ordem[ordem.indexOf(cls)+1]);
+  const falta = Math.max(1, Math.ceil(alvo.min - n));
+  const ganhos = EXC_IND_INFO.filter(i=> i.k !== "bags").map(i=>{
+    const p = r["p_"+i.k], rg = excRegua(i, r);
+    if(p === "" || p == null || +p >= rg.max) return null;
+    const prox = rg.faixas.find(f=> f > +p);
+    return prox == null ? null : { i, ganho: prox - (+p), ate: rg.max - (+p), v: r["v_"+i.k] };
+  }).filter(Boolean).sort((a,b)=> a.ganho - b.ganho);
+  const resolve = ganhos.find(g=> g.ganho >= falta) || ganhos.slice().sort((a,b)=> b.ganho - a.ganho)[0];
+  const dica = resolve ? ` · ${resolve.i.nome}${resolve.v !== "" && resolve.v != null ? " " + excFmtInd(resolve.i.k, resolve.v) : ""} (+${resolve.ganho})` : "";
+  return { txt: `Faltam <b>${falta} pts</b> p/ ${alvo.nome}${dica}`, pts:falta, alvo, ganhos };
+}
+
+function excAplicar(json){
+  const num = new Set(json.num || []);
+  const rows = json.rows.map(l=>{ const o = {}; json.cols.forEach((c,j)=>{ o[c] = num.has(c) ? (l[j] === "" ? "" : +l[j]) : json.dic[j][l[j]]; }); return o; });
+  EXC = { rows, periodos: json.periodos || [], em: json.atualizadoEm || "", mapa: json.mapa || {}, regua: json.regua || {} };
+  if(!EXC_F.per || EXC.periodos.indexOf(EXC_F.per) < 0) EXC_F.per = EXC.periodos[EXC.periodos.length-1] || "";
+  if(EXC_F.reg === "__default__"){
+    const regs = [...new Set(rows.map(r=> r.reg).filter(Boolean))];
+    EXC_F.reg = regs.find(r=> /(^|\D)4(\D|$)/.test(r)) || "";
+  }
+  const box = document.getElementById("exc-loading"); if(box) box.innerHTML = "";
+  const ct = document.getElementById("exc-conteudo"); if(ct) ct.style.display = "";
+  if(document.getElementById("sec-excelencia").classList.contains("active")) renderExc();
+}
+function loadExc(forcar){
+  const box = document.getElementById("exc-loading");
+  if(!EXC){ box.innerHTML = loaderHtml("Carregando o Programa de Excelência…"); document.getElementById("exc-conteudo").style.display = "none"; }
+  if(EXC_PEND) return EXC_PEND;
+  const sep = API_URL.indexOf("?") >= 0 ? "&" : "?";
+  EXC_PEND = fetchViaIframe(API_URL + sep + "tipo=excelencia" + (forcar ? "&forcar=1" : ""), 180000).then(json=>{
+    if(json && json.erro) throw new Error(json.erro);
+    if(!json || !json.cols || !Array.isArray(json.rows)) throw new Error("resposta sem dados — confira se o Excelencia.gs e a rota ?tipo=excelencia do webapp.gs foram publicados");
+    excAplicar(json);
+  }).catch(err=>{
+    console.error("Programa de Excelência:", err);
+    if(EXC){ const s = document.getElementById("exc-subtitle"); if(s) s.textContent = "⚠ não consegui atualizar agora (" + err.message + ")"; return; }
+    box.innerHTML = '<div class="empty-state">⚠ Não foi possível carregar o Programa de Excelência (' + esc(err.message) + '). <a href="#" id="exc-retry">Tentar de novo</a></div>';
+    const a = document.getElementById("exc-retry"); if(a) a.onclick = ev=>{ ev.preventDefault(); loadExc(); };
+  }).finally(()=>{ EXC_PEND = null; });
+  return EXC_PEND;
+}
+
+function excInfoDop(){
+  const m = {};
+  try{ DATA.forEach(d=>{ const k = dopKey(d.dop); if(k && !m[k]) m[k] = d; }); }catch(e){}
+  return m;
+}
+const excPerNome = p => { const m = String(p).match(/(\d{4})\D+(\d{1,2})/); if(!m) return p; const ms = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"]; return ms[+m[2]-1] + "/" + m[1]; };
+
+function renderExc(){
+  if(!EXC) return;
+  const $ = id => document.getElementById(id);
+  const info = excInfoDop();
+  const base = EXC.rows.map(r=>{
+    const d = info[dopKey(r.dop)] || {};
+    const cls = excClasse(r);
+    return Object.assign({}, r, { cls, notaN: excNota(r), station: d.estacao || "", sub: (d.subreg && d.subreg !== "Não informado") ? d.subreg : "" });
+  });
+  // filtros (opções dependem dos outros filtros)
+  const u = (l, k) => [...new Set(l.map(r=> r[k]).filter(Boolean))].sort((a,b)=> String(a).localeCompare(String(b),"pt-BR"));
+  const busca = EXC_F.dop.trim().toLowerCase();
+  const passa = (r, ign) => r.per === EXC_F.per
+    && (ign==="reg" || !EXC_F.reg || r.reg === EXC_F.reg)
+    && (ign==="sub" || !EXC_F.sub || r.sub === EXC_F.sub)
+    && (ign==="analista" || !EXC_F.analista || r.analista === EXC_F.analista)
+    && (ign==="med" || !EXC_F.med || r.cls === EXC_F.med)
+    && (!busca || String(r.dop).toLowerCase().indexOf(busca.replace(/^dop/,"")) >= 0 || String(r.nome).toLowerCase().indexOf(busca) >= 0);
+  const opc = (id, vals, atual, vazio, rot) => { $(id).innerHTML = (vazio ? `<option value="">${vazio}</option>` : "") + vals.map(v=> `<option value="${esc(v)}"${v===atual?" selected":""}>${esc(rot ? rot(v) : v)}</option>`).join(""); };
+  opc("exc-f-per", EXC.periodos.slice().reverse(), EXC_F.per, "", v=> excPerNome(v) + (v === EXC.periodos[EXC.periodos.length-1] ? " (atual)" : ""));
+  opc("exc-f-reg", u(base.filter(r=> passa(r,"reg")), "reg"), EXC_F.reg, "Todas");
+  opc("exc-f-sub", u(base.filter(r=> passa(r,"sub")), "sub"), EXC_F.sub, "Todas");
+  opc("exc-f-analista", u(base.filter(r=> passa(r,"analista")), "analista"), EXC_F.analista, "Todos");
+  opc("exc-f-med", EXC_MED.map(m=> m.k), EXC_F.med, "Todas", k=> excMed(k).nome);
+  if($("exc-f-dop").value !== EXC_F.dop) $("exc-f-dop").value = EXC_F.dop;
+
+  const lista = base.filter(r=> passa(r));
+  const semMed = base.filter(r=> passa(r, "med"));
+  const em = EXC.em ? new Date(EXC.em) : null;
+  $("exc-subtitle").textContent = [EXC_F.reg || "Todas as regionais", excPerNome(EXC_F.per) + (EXC_F.per === EXC.periodos[EXC.periodos.length-1] ? " (parcial)" : ""),
+    "regras vigentes desde 01/09/2026", em ? "lido às " + em.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : ""].filter(Boolean).join(" · ");
+
+  // indicadores
+  const cont = k => semMed.filter(r=> r.cls===k).length;
+  const tot = semMed.length || 1;
+  const pct = n => (n/tot*100).toFixed(1).replace(".",",") + "%";
+  const inC = cont("icrit"), inN = cont("inota");
+  const temBonus = semMed.some(r=> r.bTot !== "" && r.bTot != null);
+  const bonus = temBonus ? semMed.reduce((s,r)=> s + (+r.bTot||0), 0) : semMed.reduce((s,r)=> s + (excMed(r.cls).fixo || 0), 0);
+  const bFixo = semMed.reduce((s,r)=> s + (+r.bFixo||0), 0), bVar = semMed.reduce((s,r)=> s + (+r.bVar||0), 0);
+  renderKpis("exc-kpis", [
+    {label:"Agências avaliadas", value:sdNum(semMed.length), icon:"🏪", sub: sdNum(semMed.length - inC) + " aptas nos critérios"},
+    {label:"Platina", value:sdNum(cont("platina")), icon:"🏆", sub: pct(cont("platina")) + " · nota ≥ 90"},
+    {label:"Ouro", value:sdNum(cont("ouro")), icon:"🏆", sub: pct(cont("ouro")) + " · nota ≥ 80"},
+    {label:"Prata", value:sdNum(cont("prata")), icon:"🏆", sub: pct(cont("prata")) + " · nota ≥ 70"},
+    {label:"Bronze", value:sdNum(cont("bronze")), icon:"🏆", sub: pct(cont("bronze")) + " · nota ≥ 60"},
+    {label:"Inaptas", value:sdNum(inC + inN), icon:"🚫", cls:(inC+inN)?"crit":"", sub: sdNum(inC) + " critérios · " + sdNum(inN) + " nota ≤ 59"},
+    {label: temBonus ? "Bônus do programa" : "Bônus fixo estimado", value:"R$ " + (bonus >= 1000 ? (bonus/1000).toFixed(1).replace(".",",") + "k" : sdNum(bonus)), icon:"💰",
+     sub: temBonus ? "fixo " + excReais(bFixo).replace(",00","") + " + variável " + excReais(bVar) : "+ % do faturamento"}
+  ]);
+  // cor do ícone de medalha nos cards
+  [...$("exc-kpis").children].forEach((c,i)=>{ const m = [null,"platina","ouro","prata","bronze"][i]; const ic = c.querySelector(".kpi-label .ti"); if(m && ic){ ic.className = "ti ti-award"; ic.style.color = excMed(m).cor; } });
+
+  // distribuição
+  const dist = EXC_MED.map(m=> ({m, n:cont(m.k)}));
+  $("exc-dist").innerHTML = `<div class="exc-stack">${dist.filter(d=> d.n).map(d=> `<div data-med="${d.m.k}" title="${esc(d.m.nome)}: ${d.n}" style="width:${d.n/tot*100}%;background:${d.m.cor}">${d.n/tot >= 0.04 ? d.n : ""}</div>`).join("") || '<div style="width:100%;background:var(--grid);color:var(--text-muted)">sem agências nesse filtro</div>'}</div>
+    <div class="exc-leg">${dist.map(d=> `<div class="exc-lg${EXC_F.med===d.m.k?" sel":""}" data-med="${d.m.k}"><div class="exc-md exc-${d.m.cls}"><i class="ti ${d.m.k==="icrit"?"ti-ban":d.m.k==="inota"?"ti-chart-arrows-vertical":"ti-award"}"></i></div><div><b>${sdNum(d.n)}</b><span>${esc(d.m.nome)}${d.m.fixo ? " · R$" + d.m.fixo + " + " + d.m.pct + "%" : ""}</span></div></div>`).join("")}</div>`;
+  $("exc-dist").querySelectorAll("[data-med]").forEach(el=> el.onclick = ()=>{ EXC_F.med = EXC_F.med === el.dataset.med ? "" : el.dataset.med; EXC_TODAS = false; renderExc(); });
+
+  // motivos de inaptidão
+  const mot = {};
+  semMed.forEach(r=>{ if(r.cls==="inota") mot["Nota abaixo de 60"] = (mot["Nota abaixo de 60"]||0) + 1; if(r.cls==="icrit") excMotivos(r).forEach(m=> mot[m] = (mot[m]||0) + 1); });
+  const mots = Object.entries(mot).sort((a,b)=> b[1]-a[1]);
+  const mx = Math.max(1, ...mots.map(m=> m[1]));
+  $("exc-motivos").innerHTML = mots.length ? `<div class="exc-mot">${mots.map(([k,n])=> `<div class="exc-mr"><span>${esc(k)}</span><div class="exc-trk"><div style="width:${n/mx*100}%"></div></div><b>${sdNum(n)}</b></div>`).join("")}</div>` : '<div class="empty-state" style="padding:14px">Nenhuma agência inapta nesse filtro. 🎉</div>';
+
+  // onde mais perdem pontos
+  const avaliadas = semMed.filter(r=> r.cls !== "icrit");
+  const perdas = EXC_IND_INFO.filter(i=> i.k !== "bags").map(i=>{
+    let soma = 0, n = 0; avaliadas.forEach(r=>{ const p = r["p_"+i.k]; if(p === "" || p == null) return; n++; soma += Math.max(0, excRegua(i, r).max - p); });
+    return {i, soma, n};
+  }).filter(x=> x.n);
+  const mp = Math.max(1, ...perdas.map(x=> x.soma));
+  const pens = EXC_PEN.map(x=> ({x, n: avaliadas.filter(r=> +r[x.k] > 0).length})).filter(y=> y.n).sort((a,b)=> b.n-a.n);
+  const mpn = Math.max(1, ...pens.map(y=> y.n));
+  $("exc-pens").innerHTML = pens.length ? `<div class="exc-mot">${pens.map(y=> `<div class="exc-mr"><span>${esc(y.x.nome)}</span><div class="exc-trk"><div style="width:${y.n/mpn*100}%;background:#ef9f27"></div></div><b>${sdNum(y.n)}</b></div>`).join("")}</div>`
+    : '<div class="empty-state" style="padding:14px">Nenhuma agência com pênalti nesse filtro.</div>';
+  $("exc-perdas").innerHTML = perdas.length ? `<div class="exc-mot">${perdas.sort((a,b)=> b.soma-a.soma).map(x=> `<div class="exc-mr"><span>${esc(x.i.nome)}</span><div class="exc-trk"><div style="width:${x.soma/mp*100}%;background:#ef9f27"></div></div><b>${sdNum(x.soma)}</b></div>`).join("")}</div>`
+    : '<div class="empty-state" style="padding:14px">A planilha não trouxe os pontos por indicador.</div>';
+
+  // tabela: quem está mais perto de subir primeiro; inaptas por critério no fim
+  const ord = {platina:5, ouro:1, prata:1, bronze:1, inota:2, icrit:3};
+  const linhas = lista.map(r=> Object.assign(r, { falta: excFalta(r, r.cls) }))
+    .sort((a,b)=> (ord[a.cls]-ord[b.cls]) || ((a.falta.pts==null?99:a.falta.pts) - (b.falta.pts==null?99:b.falta.pts)) || ((b.notaN||0)-(a.notaN||0)));
+  const LIM = 100, vis = EXC_TODAS ? linhas.slice(0, 3000) : linhas.slice(0, LIM);
+  const bdg = cls => { const m = excMed(cls); return `<span class="exc-bdg exc-${m.cls}"><i class="ti ${cls==="icrit"?"ti-ban":cls==="inota"?"ti-chart-arrows-vertical":"ti-award"}"></i>${cls==="icrit"?"Inapto · critério":cls==="inota"?"Inapto · nota":m.nome}</span>`; };
+  const mini = r => `<div class="exc-mini">${EXC_IND_INFO.filter(i=> i.k!=="bags").map(i=>{ const p = r["p_"+i.k]; if(p === "" || p == null) return `<span class="exc-na" title="${esc(i.nome)}">–</span>`; const mx = excRegua(i, r).max; const c = p >= mx ? "exc-ok" : p > 0 ? "exc-mid" : "exc-bad"; return `<span class="${c}" title="${esc(i.nome)}: ${p}/${mx}">${p}</span>`; }).join("")}</div>`;
+  $("exc-tab").innerHTML = `<thead><tr><th>Agência</th><th>Regional</th><th>Analista</th><th>Medalha</th><th>Nota</th><th title="RR · Lead time · Same Day · Horário semana · Horário sábado · OTP · FIFO">Pontos <span style="font-weight:400">(RR·LT·SD·Sem·Sáb·OTP·FIFO)</span></th><th class="num">Pênaltis</th><th>Motivo / o que falta</th></tr></thead><tbody>`
+    + (vis.map(r=> `<tr data-dop="${esc(r.dop)}"${EXC_SEL===r.dop?' class="sel"':""}><td><b>${esc(r.nome || "—")}</b><span class="hist-rank-sub">DOP ${esc(r.dop)}${r.cidade ? " · " + esc(r.cidade) : ""}</span></td>`
+      + `<td>${esc(r.reg || "—")}<span class="hist-rank-sub">${esc([r.sub, r.station].filter(Boolean).join(" · ") || "—")}</span></td><td>${esc(r.analista || "—")}</td><td>${bdg(r.cls)}</td>`
+      + `<td>${r.cls==="icrit" || r.notaN==null ? '<span style="color:var(--text-muted)">—</span>' : `<div class="exc-nota"><b>${Math.round(r.notaN)}</b><div class="exc-nb"><div style="width:${Math.max(0,Math.min(100,r.notaN))}%;background:${excMed(r.cls).cor}"></div></div></div>`}</td>`
+      + `<td>${r.cls==="icrit" ? '<span style="color:var(--text-muted)">não pontuada</span>' : mini(r)}</td>`
+      + `<td class="num">${r.cls==="icrit" || r.pen==="" || r.pen==null ? "—" : (r.pen ? "−" + r.pen : "0")}</td><td class="exc-falta">${r.cls==="icrit" ? "<b>" + esc(r.falta.txt) + "</b>" : r.falta.txt}</td></tr>`).join("")
+      || '<tr><td colspan="8"><div class="empty-state">Nenhuma agência nesse filtro.</div></td></tr>') + "</tbody>";
+  $("exc-tab").querySelectorAll("tbody tr[data-dop]").forEach(tr=> tr.onclick = ()=>{ EXC_SEL = EXC_SEL === tr.dataset.dop ? "" : tr.dataset.dop; renderExc(); if(EXC_SEL) $("exc-det").scrollIntoView({behavior:"smooth", block:"nearest"}); });
+  $("exc-tab-hint").textContent = sdNum(linhas.length) + " agências · ordenado por quem está mais perto de subir de medalha · clique para ver o detalhe";
+  const more = $("exc-more");
+  more.style.display = linhas.length > LIM ? "" : "none";
+  more.textContent = EXC_TODAS ? "− Mostrar só as " + LIM + " primeiras" : "+ Ver todas as " + sdNum(linhas.length) + " agências";
+
+  renderExcDetalhe(base);
+}
+
+function renderExcDetalhe(base){
+  const el = document.getElementById("exc-det");
+  const r = EXC_SEL && base.find(x=> x.per === EXC_F.per && String(x.dop) === String(EXC_SEL));
+  if(!r){ el.style.display = "none"; return; }
+  el.style.display = "";
+  const m = excMed(r.cls), f = excFalta(r, r.cls);
+  const barras = EXC_IND_INFO.map(i=>{
+    const p = r["p_"+i.k], v = r["v_"+i.k];
+    if((p === "" || p == null) && i.k === "bags") return "";
+    const tem = !(p === "" || p == null), mx = excRegua(i, r).max;
+    return `<div class="exc-br2"><span>${esc(i.nome)}${v !== "" && v != null ? " · " + esc(excFmtInd(i.k, v)) : ""}</span><div class="exc-trk"><div style="width:${tem ? Math.min(100, p/mx*100) : 0}%"></div></div><b>${tem ? p + "/" + mx : "—"}</b></div>`;
+  }).join("") + EXC_PEN.filter(x=> +r[x.k] > 0).map(x=> `<div class="exc-br2" style="color:var(--critical)"><span>Pênalti · ${esc(x.nome)}</span><div></div><b>−${r[x.k]}</b></div>`).join("")
+    + (r.pen && !EXC_PEN.some(x=> +r[x.k] > 0) ? `<div class="exc-br2" style="color:var(--critical)"><span>Pênaltis</span><div></div><b>−${r.pen}</b></div>` : "")
+    + (r.notaN != null && r.cls !== "icrit" ? `<div class="exc-br2" style="font-weight:700;border-top:1px solid var(--grid);padding-top:8px"><span>Nota final</span><div></div><b>${Math.round(r.notaN)}</b></div>` : "");
+  const ok = (c, t) => `<div><i class="ti ${c ? "ti-circle-check" : "ti-circle-x"}" style="color:${c ? "var(--good)" : "var(--critical)"};font-size:17px"></i>${t}</div>`;
+  const hist = EXC.periodos.map(p=>{ const x = base.find(y=> y.per === p && String(y.dop) === String(r.dop)); return x ? `<span>${excPerNome(p)}:</span><span class="exc-bdg exc-${excMed(x.cls).cls}">${x.cls==="icrit"?"Inapto · critério":x.cls==="inota"?"Inapto · nota":excMed(x.cls).nome}</span>` : ""; }).join("");
+  const prox = r.cls === "platina" ? "Agência na <b>medalha máxima</b> (Platina · R$500 + 4%)."
+    : r.cls === "icrit" ? `Fora do programa neste mês: <b>${esc(f.txt)}</b>.`
+    : `${f.txt.replace(/^Faltam/, "Faltam").replace(" p/ ", " para ")}${f.alvo && f.alvo.fixo ? " (R$" + f.alvo.fixo + " + " + f.alvo.pct + "%)" : ""}.`
+      + (f.ganhos.length ? `<br>Onde ganhar pontos: ${f.ganhos.slice(0,3).map(g=> `<b>${esc(g.i.nome)}</b> (+${g.ganho}${g.ate > g.ganho ? ", até +" + g.ate : ""})`).join(" · ")}.` : "");
+  el.innerHTML = `<div class="card-head"><div class="card-title">Detalhe · ${esc(r.nome || "DOP " + r.dop)} <span class="exc-bdg exc-${m.cls}" style="margin-left:6px"><i class="ti ti-award"></i>${r.cls==="icrit"?"Inapto · critério":r.cls==="inota"?"Inapto · nota":m.nome}${r.notaN!=null && r.cls!=="icrit" ? " · " + Math.round(r.notaN) + " pts" : ""}</span></div><span class="card-link" id="exc-det-fechar">Fechar ✕</span></div>
+    <div class="exc-det"><div>${barras}</div><div>
+      <div style="font-size:12.5px;font-weight:600;margin-bottom:8px">Critérios de entrada</div>
+      <div class="exc-chk">${ok(!excSim(r.improd), "Produtiva no período")}${ok(!excNao(r.nf), "Emitiu e validou NF no SVP")}${ok(!excSim(r.fraude), "Sem advertência de fraude (60 dias)")}${ok(!excSim(r.notif), "Sem notificação (30 dias)")}${ok(!excSim(r.inativo), "Ativa o mês todo")}</div>
+      <div class="exc-prox">${prox}</div>
+      ${r.bTot !== "" && r.bTot != null ? `<div style="font-size:12.5px;margin-top:10px;color:var(--text-secondary)">Bônus do mês: <b style="color:var(--text-primary)">${excReais(r.bTot)}</b> (fixo ${excReais(r.bFixo)} + variável ${excReais(r.bVar)})${r.fat ? " · faturamento " + excReais(r.fat) : ""}</div>` : ""}
+      <div class="exc-hist">${hist}</div>
+    </div></div>`;
+  document.getElementById("exc-det-fechar").onclick = ()=>{ EXC_SEL = ""; renderExc(); };
+}
+
+(function(){
+  const $ = id => document.getElementById(id);
+  if(!$("exc-f-per")) return;
+  const re = ()=>{ EXC_TODAS = false; renderExc(); };
+  $("exc-f-per").addEventListener("change", e=>{ EXC_F.per = e.target.value; EXC_SEL = ""; re(); });
+  $("exc-f-reg").addEventListener("change", e=>{ EXC_F.reg = e.target.value; EXC_F.sub = ""; re(); });
+  $("exc-f-sub").addEventListener("change", e=>{ EXC_F.sub = e.target.value; re(); });
+  $("exc-f-analista").addEventListener("change", e=>{ EXC_F.analista = e.target.value; re(); });
+  $("exc-f-med").addEventListener("change", e=>{ EXC_F.med = e.target.value; re(); });
+  let t; $("exc-f-dop").addEventListener("input", e=>{ clearTimeout(t); t = setTimeout(()=>{ EXC_F.dop = e.target.value; re(); }, 250); });
+  $("exc-limpar").addEventListener("click", ()=>{ Object.assign(EXC_F, {sub:"", dop:"", analista:"", med:""}); EXC_SEL = ""; re(); });
+  $("exc-refresh").addEventListener("click", ()=>{ $("exc-subtitle").textContent = "atualizando…"; loadExc(true); });
+  $("exc-more").addEventListener("click", ()=>{ EXC_TODAS = !EXC_TODAS; renderExc(); });
 })();
 // ==================== QUEM ESTÁ ACESSANDO (rodapé do menu) ====================
 // ?tipo=quem (Quem.gs) devolve o e-mail Shopee de quem abriu o painel.
