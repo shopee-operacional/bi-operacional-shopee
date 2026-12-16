@@ -1161,7 +1161,10 @@ body{ background:#0e1013; }
 .sd-seg button{ font-weight:500; }
 
 /* ---- títulos ---- */
-.section-title{ font-size:20px; font-weight:650; letter-spacing:-.015em; margin:6px 0 14px; }
+.section-title{ display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; font-size:20px; font-weight:650; letter-spacing:-.015em; margin:6px 0 16px; }
+.st-etq{ display:inline-flex; align-items:center; gap:8px; background:var(--brand); color:#fff; font-size:18px; font-weight:700; line-height:1.2; padding:7px 14px 7px 11px; border-radius:9px; letter-spacing:-.01em; white-space:nowrap; }
+.st-etq .ti{ font-size:19px; color:#fff; vertical-align:0; }
+.section-title .sd-sub, .st-resto{ font-size:12.5px; font-weight:400; color:var(--text-muted); letter-spacing:0; }
 .sd-sub{ font-size:12.5px; font-weight:400; }
 
 /* ---- cards de indicador ---- */
@@ -1208,10 +1211,41 @@ table.data td{ padding:9px 10px; }
       el.dataset.tic = "1";
     });
   };
+  // Título de cada tela: etiqueta laranja com o ícone da tela
+  const TITULO_ICONES = [
+    ["lead time","ti-clock-hour-4"], ["same day","ti-calendar-time"], ["falha de otp","ti-lock"], ["coletas ao vivo","ti-truck-delivery"],
+    ["stuck","ti-package"], ["backlog seller","ti-packages"], ["forecast","ti-target-arrow"], ["alocações","ti-route"],
+    ["plano de sábado","ti-calendar-event"], ["desempenho por loja","ti-building-store"], ["tratativas de nss","ti-message-report"],
+    ["base de dados","ti-database"], ["justificativas","ti-file-pencil"], ["desempenho por agência","ti-chart-bar"],
+    ["detalhe da agência","ti-building-store"], ["análise de backlog","ti-stack-2"], ["pagamentos","ti-cash"], ["crm","ti-address-book"],
+    ["inbound","ti-inbox"], ["análise wbr","ti-report-analytics"], ["losses","ti-package-off"], ["volume coletado","ti-box"]
+  ];
+  const etiquetarTitulos = ()=>{
+    document.querySelectorAll(".section-title").forEach(el=>{
+      // tira o "— " do começo do subtítulo (o período agora fica ao lado da etiqueta)
+      el.querySelectorAll(".sd-sub").forEach(sp=>{ const t = sp.textContent; if(/^\s*[—-]\s/.test(t)) sp.textContent = t.replace(/^\s*[—-]\s*/, ""); });
+      if(el.dataset.etq) return;
+      const no = [...el.childNodes].find(n=> n.nodeType===3 && n.textContent.trim());
+      if(!no) return;
+      const txt = no.textContent.trim();
+      const m = txt.match(/^(.*?)\s+[—·]\s+(.*)$/);
+      const titulo = m ? m[1] : txt, resto = m ? m[2] : "";
+      const chave = titulo.toLowerCase();
+      const ico = (TITULO_ICONES.find(([k])=> chave.indexOf(k) >= 0) || [, "ti-layout-dashboard"])[1];
+      const etq = document.createElement("span");
+      etq.className = "st-etq";
+      etq.innerHTML = `<i class="ti ${ico}" aria-hidden="true"></i>`;
+      etq.appendChild(document.createTextNode(titulo));
+      el.insertBefore(etq, no);
+      if(resto){ const r = document.createElement("span"); r.className = "st-resto"; r.textContent = resto; el.insertBefore(r, no); }
+      el.removeChild(no);
+      el.dataset.etq = "1";
+    });
+  };
   let agendado = false;
-  new MutationObserver(()=>{ if(agendado) return; agendado = true; requestAnimationFrame(()=>{ agendado = false; trocarTitulos(); }); })
+  new MutationObserver(()=>{ if(agendado) return; agendado = true; requestAnimationFrame(()=>{ agendado = false; trocarTitulos(); etiquetarTitulos(); }); })
     .observe(document.body, {childList:true, subtree:true});
-  trocarTitulos();
+  trocarTitulos(); etiquetarTitulos();
 }
 // Ícone da aba do navegador (favicon): usa o mesmo logo do menu lateral,
 // que já vem embutido na página — não precisa de arquivo de imagem separado.
