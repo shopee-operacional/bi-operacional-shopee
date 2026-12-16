@@ -77,9 +77,8 @@ if(!document.querySelector(".app")){
     </div>
     <div class="nav-empty" id="nav-empty">Nenhuma aba encontrada</div>
     <div class="sidebar-foot">
-      <div class="sfoot-desc">Acompanhamento operacional<br>SVP &amp; FM</div>
-      <div class="sfoot-line">Desenvolvido por <b>Hellen Mirla</b></div>
-      <div class="sfoot-line">Dúvidas e sugestões:<br><a href="mailto:hellen.mirla@shopee.com">hellen.mirla@shopee.com</a><br>ou SeaTalk</div>
+      <div class="quem" id="quem" hidden><div class="quem-av" id="quem-av"></div><div class="quem-txt"><b id="quem-nome"></b><span id="quem-email"></span></div></div>
+      <div class="sfoot-line">Desenvolvido por <b>Hellen Mirla</b> · <a href="mailto:hellen.mirla@shopee.com">dúvidas e sugestões</a></div>
       <div class="sfoot-copy">© ${new Date().getFullYear()} · Todos os direitos reservados</div>
     </div>
    </div>
@@ -1119,14 +1118,62 @@ body{ font-family:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif; bac
 .sidebar .sfoot-desc, .sidebar .sfoot-line b{ color:#3d3d3a; }
 .sidebar .sidebar-foot a{ color:#c2401f; }
 .sidebar-inner:hover{ scrollbar-color:#d1d0cb transparent; }
-[data-theme="dark"] .sidebar{ --side-ink:#d8d7d2; border-right-color:#262624; }
-[data-theme="dark"] .sidebar, [data-theme="dark"] .sidebar-inner{ background:#151514; }
+/* ---- quem está acessando (rodapé do menu) ---- */
+.quem{ display:flex; align-items:center; gap:10px; padding:2px 2px 12px; }
+.quem[hidden]{ display:none; }
+.quem-av{ width:32px; height:32px; border-radius:50%; background:#ee4d2d; color:#fff; font-size:12px; font-weight:600; display:flex; align-items:center; justify-content:center; flex-shrink:0; letter-spacing:.02em; }
+.quem-txt{ min-width:0; display:flex; flex-direction:column; line-height:1.3; }
+.quem-txt b{ font-size:12.5px; font-weight:600; color:#18181a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.quem-txt span{ font-size:11px; color:#8a8984; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sidebar .sfoot-line{ font-size:10.5px; margin-bottom:2px; }
+.sidebar .sfoot-copy{ font-size:10px; margin-top:2px; }
+.sidebar .sidebar-foot a{ word-break:normal; white-space:nowrap; }
+
+/* ==== MODO ESCURO = visual "Cockpit": menu e topo escuros, conteúdo claro ==== */
+[data-theme="dark"] body{ background:#0e1013; }
+[data-theme="dark"] .sidebar{ --side-ink:#cfd2d8; --side-muted:#7a7f88; --side-line:#25282e; border-right-color:#0f1114; }
+[data-theme="dark"] .sidebar, [data-theme="dark"] .sidebar-inner{ background:#16181c; }
 [data-theme="dark"] .sidebar .brand-text .t1{ color:#fff; }
-[data-theme="dark"] .sidebar .nav-item{ color:#d8d7d2; }
-[data-theme="dark"] .sidebar .nav-item:hover{ background:#22221f; color:#fff; }
-[data-theme="dark"] .sidebar .nav-item.active{ background:rgba(255,107,69,.16); color:#ff8f66; }
-[data-theme="dark"] .nav-search{ background:#1d1d1b; border-color:#2c2c2a; }
+[data-theme="dark"] .sidebar .brand-text .t2{ color:#7a7f88; }
+[data-theme="dark"] .sidebar .brand-icon{ box-shadow:none; }
+[data-theme="dark"] .nav-search{ background:#1d2025; border-color:#2b2f36; color:#7a7f88; }
 [data-theme="dark"] .nav-search input{ color:#fff; }
+[data-theme="dark"] .nav-search input::placeholder{ color:#7a7f88; }
+[data-theme="dark"] .nav-group-head{ color:#666b74; }
+[data-theme="dark"] .nav-group-head:hover, [data-theme="dark"] .nav-group.has-active > .nav-group-head{ color:#9aa0a9; }
+[data-theme="dark"] .nav-group.has-active > .nav-group-head .nav-ico{ color:#ff7a59; }
+[data-theme="dark"] .sidebar .nav-item{ color:#cfd2d8; }
+[data-theme="dark"] .sidebar .nav-item:hover{ background:#202329; color:#fff; }
+[data-theme="dark"] .sidebar .nav-item.active{ background:#ee4d2d; color:#fff; }
+[data-theme="dark"] .sidebar .sidebar-foot{ border-top-color:#25282e; color:#7a7f88; }
+[data-theme="dark"] .sidebar .sfoot-line b, [data-theme="dark"] .quem-txt b{ color:#e4e6ea; }
+[data-theme="dark"] .quem-txt span{ color:#7a7f88; }
+[data-theme="dark"] .sidebar .sidebar-foot a{ color:#ff8f66; }
+[data-theme="dark"] .sidebar-inner:hover{ scrollbar-color:rgba(255,255,255,.2) transparent; }
+/* conteúdo continua claro (mesmas cores do modo claro) */
+[data-theme="dark"] .main{ color-scheme:light;
+  --surface-1:#fcfcfb; --surface-2:#ffffff; --page:#f6f6f4; --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#898781;
+  --grid:#e1e0d9; --baseline:#c3c2b7; --border:rgba(11,11,11,0.14);
+  --good-bg:rgba(12,163,12,0.12); --warning-bg:rgba(250,178,25,0.16); --serious-bg:rgba(236,131,90,0.16); --critical-bg:rgba(208,59,59,0.12);
+  --success-text:#006300; --brand:#ee4d2d; --brand-bg:rgba(238,77,45,0.10); --brand-2:#ff7a3d;
+  background:var(--page); color:var(--text-primary); }
+[data-theme="dark"] .main .kpi.warn .kpi-value{ color:#b97400; }
+[data-theme="dark"] .main .badge.warning, [data-theme="dark"] .main .ju-tag.just{ color:#8a5a00; }
+[data-theme="dark"] .main .badge.serious{ color:#9c4322; }
+[data-theme="dark"] .main .badge.info{ background:rgba(42,120,214,0.12); }
+@media (min-width:821px){
+  [data-theme="dark"] .main{ padding-top:0; }
+  [data-theme="dark"] .topbar{ background:#1d2025; margin:0 -22px 20px; padding:16px 22px; border-bottom:1px solid #2a2e35; }
+  [data-theme="dark"] .topbar .filter{ background:#262a31; border-color:#353a42; }
+  [data-theme="dark"] .topbar .filter label{ color:#8f95a0; }
+  [data-theme="dark"] .topbar .filter select, [data-theme="dark"] .topbar .filter input, [data-theme="dark"] .topbar .ms-btn{ color:#f2f3f5; }
+  [data-theme="dark"] .topbar .filter input::placeholder{ color:#8f95a0; }
+  [data-theme="dark"] .topbar .filter select option{ color:#111; background:#fff; }
+  [data-theme="dark"] .topbar .filter input[type=date]{ color-scheme:dark; }
+  [data-theme="dark"] .topbar .ms-seta{ color:#8f95a0; }
+  [data-theme="dark"] .topbar .ms.ativo .ms-txt{ color:#ff8f66; }
+  [data-theme="dark"] .topbar .update-chip, [data-theme="dark"] .topbar .theme-btn:not(.primary){ background:#262a31; border-color:#353a42; color:#d5d8de; }
+}
 
 /* ---- topo (filtros gerais) ---- */
 .main{ padding-top:24px; }
@@ -5556,6 +5603,34 @@ function renderColetasTabela(){
     if(document.hidden || !document.getElementById("sec-coletas").classList.contains("active")) return;
     loadColetas(true);
   }, CO_REFRESH_MS);
+})();
+// ==================== QUEM ESTÁ ACESSANDO (rodapé do menu) ====================
+// ?tipo=quem (Quem.gs) devolve o e-mail Shopee de quem abriu o painel.
+// O nome sai do e-mail (hellen.mirla@shopee.com → Hellen Mirla).
+// Fica guardado no navegador, então aparece na hora nas próximas visitas.
+function quemMostrar(email){
+  if(!email) return;
+  const partes = email.split("@")[0].split(/[._-]+/).filter(Boolean);
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  const nome = partes.map(cap).join(" ") || email;
+  const ini = partes.length > 1 ? partes[0][0] + partes[partes.length-1][0] : (partes[0]||"?").slice(0,2);
+  const $ = id => document.getElementById(id);
+  if(!$("quem")) return;
+  $("quem-av").textContent = ini.toUpperCase();
+  $("quem-nome").textContent = nome;
+  $("quem-email").textContent = email;
+  $("quem").title = "Acessando como " + email;
+  $("quem").hidden = false;
+}
+(function(){
+  let salvo = ""; try{ salvo = localStorage.getItem("quemEmail") || ""; }catch(e){}
+  if(salvo) quemMostrar(salvo);
+  setTimeout(()=>{
+    const sep = API_URL.indexOf("?") >= 0 ? "&" : "?";
+    fetchViaIframe(API_URL + sep + "tipo=quem", 60000).then(j=>{
+      if(j && j.email){ quemMostrar(j.email); try{ localStorage.setItem("quemEmail", j.email); }catch(e){} }
+    }).catch(()=>{ /* sem a rota ?tipo=quem: o rodapé só não mostra o nome */ });
+  }, 3000);
 })();
 // ==================== FALHA DE OTP (FM) ====================
 // ?tipo=otp (OTP.gs) — planilha "[SPX BR] FM One Time Password", aba "BD PUDO".
