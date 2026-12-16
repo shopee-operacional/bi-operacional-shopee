@@ -8327,7 +8327,7 @@ const JU_FORA_STATION = /^XPT|^n[aã]o informad[oa]$|^-+$|^—$/i; // não entra
 // As bases chamam a sub de jeitos diferentes ("CO" na BASE_TRATADA, "CO/N" no Same Day…)
 const JU_SEM_ROTA = "o Web App não reconheceu a rota justlistar — confira no webapp.gs as rotas justlistar/justsalvar e publique uma NOVA VERSÃO da implantação";
 const juEhSub = v => { const t = String(v || "").toUpperCase().replace(/\s+/g, ""); return t === JU_SUB || t.startsWith(JU_SUB + "/"); };
-const JU_META_LT = 9;         // Lead Time (horas) acima disso pede justificativa — meta de 9h para todas as stations
+const JU_META_LT = 9;         // Lead Time: meta de 9h para todas as stations. Conta a hora cheia: 9,00 a 9,99h está DENTRO da meta; só 10h ou mais pede justificativa
 const JU_N_OFENSORES = 5;
 const JU_DIAS_ABAS = 7;
 const JU_LIM_LINHAS = 15;
@@ -8627,8 +8627,8 @@ function juMontarInd(def, s, dia, otpOk, ldOk){
     });
     if(!ord){ o.valor = "sem pedidos no dia"; return o; }
     const lead = tempo / ord;
-    o.ok = lead <= JU_META_LT;
-    o.valor = juHoras(lead) + " · meta " + JU_META_LT + "h";
+    o.ok = Math.floor(lead) <= JU_META_LT;   // 9,xx h ainda é meta; 10h+ estoura
+    o.valor = juHoras(lead) + " · meta " + JU_META_LT + "h (até " + JU_META_LT + ",99h)";
     // base nova (speed bd) vem por station, sem DOP: mostra a abertura por canal
     const porStation = s.ltRows.length && s.ltRows.every(r => String(r.id) === String(r.station));
     if(!o.ok && porStation){
