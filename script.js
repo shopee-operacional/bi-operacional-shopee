@@ -1114,7 +1114,8 @@ body{ font-family:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif; bac
 .sidebar .nav-item:hover{ background:#202329; color:#fff; }
 .sidebar .nav-item.active{ background:#ee4d2d; color:#fff; font-weight:600; }
 .sidebar .nav-item.active::before{ display:none; }
-.sidebar .sidebar-foot{ font-size:11px; border-top-color:#25282e; color:#7a7f88; }
+.sidebar .sidebar-foot{ font-size:11px; border-top-color:#25282e; color:#7a7f88; position:sticky; bottom:-20px; background:#16181c; padding-bottom:16px; margin-bottom:-20px; z-index:2; }
+[data-theme="dark"] .sidebar .sidebar-foot{ background:#111214; }
 .sidebar .sfoot-desc, .sidebar .sfoot-line b{ color:#e4e6ea; }
 .sidebar .sidebar-foot a{ color:#ff8f66; word-break:normal; }
 .sidebar .sfoot-line{ font-size:10.5px; margin-bottom:2px; }
@@ -3963,30 +3964,32 @@ document.querySelectorAll("[data-goto]").forEach(el=>{
   });
 });
 // ==================== MENU LATERAL EM GRUPOS ====================
-// Grupos abrem/fecham pela seta; o grupo da aba ativa fica sempre aberto.
-// O estado (abertos/fechados) fica guardado no navegador.
+// Menu compacto: só o grupo da aba aberta fica expandido; os outros ficam
+// fechados e abrem pela seta (abrir um fecha os demais). Assim o menu fica
+// curto e o rodapé com quem está acessando fica sempre à vista.
 (function(){
-  const CHAVE = "bi-menu-grupos";
-  let salvo = {};
-  try{ salvo = JSON.parse(localStorage.getItem(CHAVE) || "{}") || {}; }catch(e){}
   const grupos = [...document.querySelectorAll(".nav-group")];
-  const guardar = ()=>{ try{ localStorage.setItem(CHAVE, JSON.stringify(salvo)); }catch(e){} };
   const abrir = (g, sim)=> g.classList.toggle("open", sim);
+  const soEste = g=> grupos.forEach(x=> abrir(x, x === g));
   grupos.forEach(g=>{
-    const temAtivo = !!g.querySelector(".nav-item.active");
-    const padrao = ["painel","svp","fm"].includes(g.dataset.group);
-    abrir(g, temAtivo || (g.dataset.group in salvo ? salvo[g.dataset.group] : padrao));
+    abrir(g, !!g.querySelector(".nav-item.active"));
     g.querySelector(".nav-group-head").addEventListener("click", ()=>{
-      const novo = !g.classList.contains("open");
-      abrir(g, novo); salvo[g.dataset.group] = novo; guardar();
+      if(g.classList.contains("open")) abrir(g, false); else soEste(g);
     });
   });
-  // ao trocar de aba (pelo menu ou por um atalho do painel) marca e abre o grupo dela
-  const marcar = ()=> grupos.forEach(g=>{
-    const ativo = !!g.querySelector(".nav-item.active");
-    g.classList.toggle("has-active", ativo);
-    if(ativo) abrir(g, true);
-  });
+  // ao trocar de aba (pelo menu ou por um atalho do painel): marca o grupo dela
+  // e, se a aba mudou, deixa só o grupo dela aberto
+  let ultimaAtiva = null;
+  const marcar = ()=>{
+    let gAtivo = null;
+    grupos.forEach(g=>{
+      const ativo = !!g.querySelector(".nav-item.active");
+      g.classList.toggle("has-active", ativo);
+      if(ativo) gAtivo = g;
+    });
+    const atual = document.querySelector(".sidebar .nav-item.active");
+    if(atual !== ultimaAtiva){ ultimaAtiva = atual; if(gAtivo) soEste(gAtivo); }
+  };
   document.querySelectorAll(".nav-item").forEach(n=> n.addEventListener("click", ()=> setTimeout(marcar, 0)));
   new MutationObserver(marcar).observe(document.getElementById("sidebar"), {subtree:true, attributes:true, attributeFilter:["class"]});
   marcar();
