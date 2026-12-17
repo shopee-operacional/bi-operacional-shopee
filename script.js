@@ -8764,6 +8764,16 @@ const NSS_CAMPOS = {
 // Resultado da tratativa do analista (coluna "Resultado" da planilha): vazio = ainda não tratada
 const nssStatus = r => r.resultado || "Sem tratativa";
 const nssStatusCls = st => /colet/i.test(st) ? "good" : /sem tratativa/i.test(st) ? "critical" : "warning";
+// Raio a partir da coluna "Tipo": "Fora do raio" e "Raio + horário" = fora do raio;
+// "Fora do horário" sozinho = dentro do raio (só chegou fora do horário)
+const nssForaRaio = r => /raio/i.test(r.tipo || "");
+function nssRaioTxt(r){
+  const t = String(r.tipo || "").trim();
+  if(!t) return "—";
+  const min = (t.match(/\(([^)]*)\)/) || [])[1];
+  const horario = /hor[aá]rio/i.test(t) ? " · fora do horário" + (min ? " (" + min + ")" : "") : "";
+  return (nssForaRaio(r) ? "Fora do raio" : "Dentro do raio") + horario;
+}
 const nssNum = v => { const n = parseInt(String(v == null ? "" : v).replace(/\D/g, ""), 10); return isNaN(n) ? 0 : n; };
 function nssMapaSub(){
   const m = {};
@@ -9017,7 +9027,6 @@ const JU_INDS = [
   { id:"al",  nome:"Rotas não alocadas" },
   { id:"nss", nome:"Tratativas de NSS" },
   { id:"otp", nome:"Falha de OTP" },
-  { id:"lt",  nome:"Lead Time" },
   { id:"sd",  nome:"Same Day" }
 ];
 const JU = {
@@ -9192,7 +9201,7 @@ async function juAbrirDia(dia){
   document.getElementById("ju-estacoes").innerHTML = loaderHtml("Carregando " + fmtDiaBR(dia) + "…");
   document.getElementById("ju-kpis").innerHTML = ""; document.getElementById("ju-sdsub").innerHTML = "";
   try{
-    await Promise.all([juCarregarSd(dia), juCarregarLt(dia)]);
+    await juCarregarSd(dia);   // Lead Time saiu das Justificativas (dez/2026)
     if(JU.dia !== dia) return;
     juRender();
   } catch(err){
@@ -9290,9 +9299,10 @@ function juMontarInd(def, s, dia, otpOk, ldOk){
     o.ok = !s.nss.length;
     const semTrat = s.nss.filter(r => !r.resultado).length;
     o.valor = o.ok ? "nenhum caso" : s.nss.length + (s.nss.length === 1 ? " caso" : " casos") + " · " + juNum(esp) + " pedidos em espera · " + (semTrat ? semTrat + " sem tratativa do analista" : "todos tratados");
-    o.cab = ["Hora", "Driver · Transportadora", "Seller", "Justificativa do motorista", "Pedidos em espera", "Resultado (analista)"];
+    if(!o.ok){ const fr = s.nss.filter(nssForaRaio).length; o.valor += " · " + fr + " fora do raio / " + (s.nss.length - fr) + " dentro"; }
+    o.cab = ["Hora", "Driver · Transportadora", "Seller", "Raio", "Justificativa do motorista", "Pedidos em espera", "Resultado (analista)"];
     o.itens = s.nss.slice().sort((a,b) => b.hora.localeCompare(a.hora)).map(r => [r.hora || "—",
-      [r.driver, typeof coTransp === "function" ? coTransp(r.transp) : r.transp].filter(Boolean).join(" · ") || "—", r.seller || "—", r.just || "—", juNum(r.espera), nssStatus(r) + (r.justAnalista ? " — " + r.justAnalista : "")]);
+      [r.driver, typeof coTransp === "function" ? coTransp(r.transp) : r.transp].filter(Boolean).join(" · ") || "—", r.seller || "—", nssRaioTxt(r), r.just || "—", juNum(r.espera), nssStatus(r) + (r.justAnalista ? " — " + r.justAnalista : "")]);
   }
   else if(def.id === "lt"){
     const ltDia = JU.lt[dia] || [];
@@ -9389,8 +9399,6 @@ function juRenderKpis(ests){
   const abaixo = ests.filter(s => s.out && s.sd / s.out <= juMetaSd(s.nome)).length;
   const conta = id => { let n = 0, st = 0; ests.forEach(s => { const i = s.inds.find(x => x.id === id); if(i && !i.ok && i.itens.length){ n += new Set(i.itens.map(x => x[0])).size; st++; } }); return { n, st }; };
   const ns = conta("ns"), pp = conta("pp"), ot = conta("otp"), al = conta("al");
-  let ltO = 0, ltT = 0; (JU.lt[JU.dia] || []).forEach(r => { ltO += +r.orders || 0; ltT += +r.tempo || 0; });
-  const ltAcima = ests.filter(s => { const i = s.inds.find(x => x.id === "lt"); return i && !i.ok; }).length;
   const ld = LD_LOADED, otp = OTP && OTP.rows;
   const plural = (n, a, b) => n + " " + (n === 1 ? a : b);
   const k = [
@@ -9400,8 +9408,7 @@ function juRenderKpis(ests){
     { l:"Partial Pickup", v: ld ? juNum(pp.n) : "…", s: !ld ? "carregando" : pp.n ? "lojas em " + plural(pp.st, "station", "stations") : "nenhuma ocorrência" },
     { l:"Rotas não alocadas", v: AL_LOADED ? juNum(al.n) : "…", s: !AL_LOADED ? "carregando" : al.n ? "em " + plural(al.st, "station", "stations") : "todas alocadas", c: AL_LOADED && al.n ? "crit" : "" },
     { l:"Tratativas de NSS", v: NSS_LOADED ? juNum(ests.reduce((t,s) => t + s.nss.length, 0)) : "…", s: !NSS_LOADED ? (NSS_ERRO ? "não carregou" : "carregando") : (() => { const q = ests.filter(s => s.nss.length).length, e = ests.reduce((t,s) => t + s.nss.reduce((a,r) => a + r.espera, 0), 0); return q ? "em " + plural(q, "station", "stations") + " · " + juNum(e) + " pedidos em espera" : "nenhum caso"; })(), c: NSS_LOADED && ests.some(s => s.nss.length) ? "crit" : "" },
-    { l:"Falha de OTP", v: otp ? juNum(ests.reduce((t,s) => t + s.otp.length, 0)) : "…", s: !otp ? "carregando" : ot.st ? "em " + plural(ot.st, "station", "stations") : "nenhuma falha" },
-    { l:"Lead Time " + JU_SUB, v: ltO ? juHoras(ltT / ltO) : "—", s: ltAcima ? plural(ltAcima, "station acima", "stations acima") + " da meta" : "dentro da meta" }
+    { l:"Falha de OTP", v: otp ? juNum(ests.reduce((t,s) => t + s.otp.length, 0)) : "…", s: !otp ? "carregando" : ot.st ? "em " + plural(ot.st, "station", "stations") : "nenhuma falha" }
   ];
   document.getElementById("ju-kpis").innerHTML = k.map(x => `<div class="kpi"><div class="kpi-label">${x.l}</div><div class="kpi-value ju-v-${x.c || ""}">${x.v}</div><div class="kpi-delta">${x.s}</div></div>`).join("");
 }
